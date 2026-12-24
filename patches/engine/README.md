@@ -1,4 +1,4 @@
-# Engine patches 0201 to 0247
+# Engine patches 0201 to 0248
 
 They apply in name order after the recipe's v1.6.1 patches 0001 to 0135 and hackenschere's 0137 and 0138 (`patches/recipe/`), on TensorFold `83b5b7f1`. Every switch is off
 unless named; with all of them off the engine does what it does without these patches. None of 0201 to 0217 changes a number the model computes;
@@ -31,7 +31,7 @@ the bounds test fail only where the untouched base (v1.6.1 with #316 and #317) f
 
 The series was tested as a whole. The states between two patches were not built one by one.
 
-## 0218 to 0247 (December 24)
+## 0218 to 0248 (December 24)
 
 "Exact" = the same bytes as without it, shown on a Spark as [RESULTS-2026-12-24.md](../../RESULTS-2026-12-24.md) says. Comments in the code use our own numbers (last column); some equal a public
 number of another patch. The figures of single kernels are in that file.
@@ -65,9 +65,10 @@ number of another patch. The figures of single kernels are in that file.
 | 0243 | a writing round's attention, all heads in one block | `TF_DSV41_ATTN_WRITE=1` | exact | yes | 0253 |
 | 0244 | mends 0230 for prompts with pictures | with 0230 | with 0230 | yes | 0621 |
 | 0245 | the draft head in two steps | `TF_DSV41_DS_HEAD2=1` | only guesses, all checked by the model | yes | 0311 |
-| 0246 | `cache_salt`, and the log-probability of every token of a prompt | `TF_DSV41_CACHE_SALT=1 TF_DSV41_PROMPT_LOGPROBS=1` | no | **only for a benchmark** | 0601 to 0604 |
+| 0246 | `cache_salt`, and the log-probability of every token of a prompt | `TF_DSV41_CACHE_SALT=1 TF_DSV41_PROMPT_LOGPROBS=1` | no | **only for a benchmark**; `cache_salt` needs 0248, without it the server refuses it | 0601 to 0604 |
 | 0247 | tests | none | no | - | 0311 |
+| 0248 | mends 0246: a request with `cache_salt` is served, not refused with 400 | with 0246 | no | **only for a benchmark** | - |
 
-Host tests of the public tree (0201 to 0247 applied): `test-dsv41-group` 43 of 43, `test-dsv41-turns` 10 of 10, `test-dsv41-env-host` 34 of 34. Of the tree the programs were built from, further:
+Host tests of the public tree with 0201 to 0247 (0248 changes one line of the lane host and adds a test): `test-dsv41-group` 43 of 43, `test-dsv41-turns` 10 of 10, `test-dsv41-env-host` 34 of 34. Of our own tree at that state, further:
 `test-environment-host` 67 of 67, `test-dsv41-device-host` 413 of 414 and one skipped, `test-kernel-contract` 503 of 503. `test-dsv41-cuda-host` fails in two tests, `catalog_test` and `launch_bounds_test` (159 of 161),
-as it does without our patches.
+as it does without our patches. With 0248: `test-server-cpu` 2,797 passed, 26 skipped; without its one line its own test fails.

@@ -117,20 +117,21 @@ You need a working two-Spark setup of MiaAI-Lab's recipe; its README explains th
 git clone https://github.com/MiaAI-Lab/DeepSeek-V4.1-Flash-1214-2x-DGX-Sparks recipe && cd recipe
 git checkout 1035d447                                             # v1.6.1
 git am <this repository>/patches/recipe/*.patch                   # #317, #316, #318, EXTRA_ENV, ENGRAM_REMOTE
-cp <this repository>/patches/engine/*.patch zig/patches-upstream/ # 0201 to 0247, applied after the recipe's own
+cp <this repository>/patches/engine/*.patch zig/patches-upstream/ # 0201 to 0248, applied after the recipe's own
 cat <this repository>/config/local.sh.example >> scripts/local.sh # then look it over
 scripts/prepare.sh && ./start.sh                                  # builds the image and the kernels; the first start writes new prepared weights
 ```
 
 - The first start of v1.6.1 writes prepared weights once: 101 GiB on each Spark. Check the space first.
-- CHECKED: all 183 engine patches apply in name order with `git apply`, the way the recipe's Dockerfile applies them, and give the tree our programs were built from, but for addresses, machine
+- CHECKED: all 184 engine patches apply in name order with `git apply`, the way the recipe's Dockerfile applies them, and give the tree our programs were built from, but for addresses, machine
   names and two remarks in tests, comments and labels, and one test that held the times of our own requests.
 - **How our image was made.** We did not run the recipe's own image build with these files. The two programs `tensorfold-dsv41` and `tf-dsv41` were cross-built from that tree on an x86 machine:
   `zig build dsv41-serve -Dtarget=aarch64-linux-gnu -Dcpu=cortex_a725 -Dsm=121 -Doptimize=ReleaseFast`, with `-Dnvcc`, `-Ddsv41-nvcc` and `-Dtp-fatbin` pointing to the CUDA compiler and `mailbox.cu`'s
   fatbin. They were then copied over the two of the image that the recipe's v1.5.2 builds on a Spark; nothing else in it was changed. sha256:
-  `tensorfold-dsv41` `db1c9bbf317d47c99c77cbcc7d984390053d50a4ee8a24ef864116f57c7cc0ae`,
-  `tf-dsv41` `a9e9b06d7baea59a93e28b044f0e5684ac40d9ce476c1be91ee5d89dd07a1370`.
+  `tensorfold-dsv41` `823ae9ea00c4a19b58a116a4fd87c026d5c6fb252ad9ab1c9df5946448e37d30`,
+  `tf-dsv41` `9aa9c0ef0a55f5e27d613e6da14cfd48e97a29dc9c52e841d5679576751c4d37`.
   A build by `scripts/prepare.sh` uses the same sources and the CPU of the Spark; its checksums will differ.
+- Every figure of December 24 but the SparkModelBench run was measured with the programs built before 0248 (`tensorfold-dsv41` `db1c9bbf...`). 0248 changes one line, and with `TF_DSV41_CACHE_SALT` off, as in all of them, that line gives the same value as before.
 - For SparkModelBench add the lines of `config/local.sh.benchmark` for that one start and take them out again.
 - If upstream has merged one of the pull requests above by the time you read this, leave that patch out.
 
@@ -159,7 +160,7 @@ serves.
 
 | | |
 |---|---|
-| [`patches/engine/`](patches/engine/README.md) | 0201 to 0247, with each one's switch and test |
+| [`patches/engine/`](patches/engine/README.md) | 0201 to 0248, with each one's switch and test |
 | [`patches/recipe/`](patches/recipe/) | three upstream pull requests under their author's name, two settings of ours |
 | [`config/local.sh.example`](config/local.sh.example) | the settings of this build, two Sparks alone |
 | [`config/local.sh.benchmark`](config/local.sh.benchmark) | three more lines, only for a benchmark start |

@@ -9,7 +9,7 @@ This repository changes and quotes work of others, which keeps its own copyright
 TensorFold
   https://github.com/ashhart/TensorFold (commit 83b5b7f186570f74066f31454b43f499d54a8628)
   TensorFold / Copyright 2026 TensorFold contributors / https://github.com/ashhart/TensorFold
-  Apache License, Version 2.0. patches/engine/0201 to 0247 modify its files; 0225, 0230 and 0232
+  Apache License, Version 2.0. patches/engine/0201 to 0248 modify its files; 0225, 0230 and 0232
   carry over changes of its other branches (fec7a61cd7, bff83f21cb, 79e082b8ae), adapted.
 
 DeepSeek-V4.1-Flash-1214 EXL3 on 2x DGX Sparks with TensorFold
