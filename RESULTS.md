@@ -19,6 +19,18 @@ nothing is called INCONCLUSIVE and is not a pass.
   more than that spread. Writing is also read at equal rows ([`tools/equalrows.py`](tools/equalrows.py)), because a round's length depends on how many
   guesses it checks.
 
+## Conditions that hold for every figure here
+
+| Condition | Value |
+|---|---|
+| Machines | two DGX Sparks (GB10, 128 GB each), one RoCE cable |
+| Weights | Mia-AiLab EXL3 v3 2.9 bpw at `d6b31baf` |
+| Streams, context | four, 1M tokens |
+| `EXPERT_TOPP` | `0.85`, the recipe's default and **lossy**: while writing, each token uses its strongest experts up to 85 % of their weight, at least three of six. Off: `EXPERT_TOPP=` (empty, not left out). Its cost in quality, and the speed without it: not measured by us |
+| `PF_DENSE_FP8` | `1`, the recipe's default and **not exact**: prompt pieces of 128 rows or more go through the layers outside the experts that are stored in 5 or 6 bits in 8-bit floating point. Off: `PF_DENSE_FP8=0`. Its cost in quality, and the speed without it: not measured by us |
+
+"Digest equal" and "exact" below therefore mean: the same numbers as the recipe with these two settings on, not the same as the full model.
+
 ## Cells
 
 | Cell | What it is |

@@ -8,7 +8,15 @@ DeepSeek-V4.1-Flash-1214 served from two NVIDIA DGX Sparks. The base is
 settings, a service that lends a third machine's memory, the tests, and every result including what did not work. It holds no weights and no compiled
 code.
 
-Everything in the installed set is exact: it computes the same numbers as the recipe without it. What rounds is named and left off.
+Everything we added to the installed set is exact: it computes the same numbers as the recipe without it. What rounds is named and left off.
+
+The recipe itself is not the full model by default. Two of its settings trade exactness for speed; we left both as they come, and **every figure on this page was measured with both on**:
+
+- `EXPERT_TOPP=0.85`: while a reply is being written, each token uses its strongest experts up to 85 % of their weight, at least three of six, and skips the rest. Upstream calls it lossy.
+  Off: `EXPERT_TOPP=` (empty, not left out) in `scripts/local.sh`.
+- `PF_DENSE_FP8=1`: while a prompt is read, in pieces of 128 rows or more, the layers outside the experts that are stored in 5 or 6 bits are multiplied in 8-bit floating point. Off: `PF_DENSE_FP8=0`.
+
+What either costs in quality, or its absence in speed, is not measured by us.
 
 ## Speed
 
@@ -110,7 +118,7 @@ serves.
 
 - Measured in one night on one pair of Sparks. Hours of mixed load are not in these figures.
 - About 150 MiB more memory a Spark for the 8-bit matrices; the lowest free memory we saw, with four writers, was 5.75 and 6.56 GiB on the two Sparks.
-- Answer quality is the base build's: the checks show that nothing changed, not how good it is.
+- Answer quality is the base build's, with its two default shortcuts (`EXPERT_TOPP=0.85`, `PF_DENSE_FP8=1`, above): the checks show that nothing changed against it, not how good it is.
 
 ## Related
 
