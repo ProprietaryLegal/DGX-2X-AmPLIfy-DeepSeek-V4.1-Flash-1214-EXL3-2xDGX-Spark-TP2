@@ -1,4 +1,4 @@
-# DGX 2X AmPLIfy: DeepSeek-V4.1-Flash-1214 on two DGX Sparks (EXL3, TP2)
+# Mega Speed Honeypot: DeepSeek-V4.1-Flash-1214 on two DGX Sparks (EXL3, TP2)
 
 Built by [PLI Labs](https://proprietarylegal.com/labs.html) · [proprietarylegal.com](https://proprietarylegal.com)
 
@@ -8,7 +8,7 @@ DeepSeek-V4.1-Flash-1214 served from two NVIDIA DGX Sparks. The base is
 settings, a service that lends a third machine's memory, the tests, and every result including what did not work. It holds no weights and no compiled
 code.
 
-**This form of the build is called megaspeed-honeypot.** That is the name of our engine and settings only: the model is DeepSeek-V4.1-Flash-1214, unchanged by us, in
+**Mega Speed Honeypot** (`megaspeed-honeypot` on the benchmark; until today DGX 2X AmPLIfy) is the name of our engine and settings only: the model is DeepSeek-V4.1-Flash-1214, unchanged by us, in
 [Plus-Ten's EXL3 2.8-bit weights](https://huggingface.co/Plus-Ten/DeepSeek-V4.1-Flash-1214-EXL3-2.8bpw) ([how to put them together](weights/README.md)). The form before it, on Mia-AiLab's
 2.9-bit weights, is commit `561f7a6b62`.
 
@@ -55,20 +55,20 @@ place are two repeats more than 10 % apart: a single long read takes longer now 
 
 ## SparkModelBench
 
-**megaspeed-honeypot.** One configuration fixed beforehand, one run that counts, two Sparks and nothing else ([Enntity/sparkmodelbench](https://github.com/Enntity/sparkmodelbench), protocol 4, low effort). Not run yet on this build:
+**Mega Speed Honeypot.** One configuration fixed beforehand, one run that counts, two Sparks and nothing else ([Enntity/sparkmodelbench](https://github.com/Enntity/sparkmodelbench), protocol 4, low effort). Commit `2aec2bcda1` of this repository:
 
 | | This build | `561f7a6b62`, this morning |
 |---|---:|---:|
-| SparkIndex | not run yet | 74.9, [on their board](https://enntity.github.io/sparkmodelbench/?run=deepseek-v41-flash-1214-pli-labs-1214-tp2) |
-| Quality tasks, of 12 | not run yet | 11 |
-| Two-hop needles, of 24 | not run yet | 24 |
-| Prompt NLL, short / 32K (their reference 1.2955 / 0.5542) | not run yet | 1.3162 / 0.5610 |
-| Cold reading, 8K / 32K / 64K / 128K / 256K, tok/s | not run yet | 3,553 / 4,741 / 4,957 / 4,987 / 4,887 |
-| Writing: code / prose / structured, tok/s | not run yet | 94.2 / 61.2 / 129.4 |
-| Four prompts a second apart, all done after | not run yet | 32.3 s |
-| 1 / 2 / 4 / 8 requests at once, together, tok/s | not run yet | 69.0 / 100.8 / 133.3 / 172.9 |
+| SparkIndex | **77.6**, by their scoring program; not yet on their board | 74.9, [on their board](https://enntity.github.io/sparkmodelbench/?run=deepseek-v41-flash-1214-pli-labs-1214-tp2) |
+| Quality tasks, of 12 | 11 | 11 |
+| Two-hop needles, of 24 | 24 | 24 |
+| Prompt NLL, short / 32K (their reference 1.2955 / 0.5542) | 1.3152 / 0.5643 | 1.3162 / 0.5610 |
+| Cold reading, 8K / 32K / 64K / 128K / 256K, tok/s | 4,833 / 5,473 / 5,723 / 5,561 / 5,453 | 3,553 / 4,741 / 4,957 / 4,987 / 4,887 |
+| Writing: code / prose / structured, tok/s | 98.4 / 65.0 / 130.8 | 94.2 / 61.2 / 129.4 |
+| Four prompts a second apart, all done after | 25.1 s | 32.3 s |
+| 1 / 2 / 4 / 8 requests at once, together, tok/s | 70.0 / 102.5 / 145.7 / 179.5 | 69.0 / 100.8 / 133.3 / 172.9 |
 
-Known before the scored run: everything of our first entry of the same day (74.9 on commit 561f7a6b62), its texts, answers and one failed task included. After it we reckoned with the benchmark's public scoring program what faster reading, other weights, a larger reading share and short prompts read together would bring, and we chose what to build and which weights to try partly by that. All of it runs in our daily server too. The weights were taken for their speed and for their accuracy as their maker measured it, and admitted by a rule of ours that uses the benchmark's 47 prompt-scoring texts: they were scored on these weights twice, with the greeting guard off and on, on engines just before this one. No setting was changed after that because of a score. No agent task, needle, writing, reading, c4 or concurrency lane of the benchmark had run on these weights or this engine. It will run with [`config/local.sh.benchmark`](config/local.sh.benchmark) on top of the settings below: two switches that let the server answer prompt log-probabilities and
+Known before the scored run: everything of our first entry of the same day (74.9 on commit 561f7a6b62), its texts, answers and one failed task included. After it we reckoned with the benchmark's public scoring program what faster reading, other weights, a larger reading share and short prompts read together would bring, and we chose what to build and which weights to try partly by that. All of it runs in our daily server too. The weights were taken for their speed and for their accuracy as their maker measured it, and admitted by a rule of ours that uses the benchmark's 47 prompt-scoring texts: they were scored on these weights twice, with the greeting guard off and on, on engines just before this one. No setting was changed after that because of a score. No agent task, needle, writing, reading, c4 or concurrency lane of the benchmark had run on these weights or this engine. A check that every feature answers ran on the same server directly before the scored run, the benchmark's prompt-scoring texts once included; nothing was changed after it. The machine that sent the requests was almost idle otherwise: load 0 to 3, 0 in the middle, on 48 processor threads, over the seven measured lanes; the capability probes after them are not in this figure. The Sparks served nothing else. Failed tasks: statement-redact (model exhausted output token cap). The short texts' loss is 0.0197 above their reference, past their tolerance of 0.015, so their table marks the entry yellow. It ran with [`config/local.sh.benchmark`](config/local.sh.benchmark) on top of the settings below: two switches that let the server answer prompt log-probabilities and
 `cache_salt`, and kept conversations in memory only. Prompt NLL covers how a prompt is read; it says nothing about the experts left out while writing.
 
 ## What it costs in accuracy
