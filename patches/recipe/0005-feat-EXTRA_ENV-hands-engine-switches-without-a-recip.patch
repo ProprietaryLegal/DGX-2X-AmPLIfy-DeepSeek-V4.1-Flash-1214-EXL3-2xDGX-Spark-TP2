@@ -1,0 +1,109 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: PLI Labs <294919726+ProprietaryLegal@users.noreply.github.com>
+Date: Wed, 23 Dec 2026 21:00:00 +0000
+Subject: [PATCH] feat: EXTRA_ENV hands engine switches without a recipe name
+ to both ranks
+
+EXTRA_ENV="TF_NAME=value NCCL_NAME=value", last in the list, so it wins over the recipe's own value. Unset: the launch commands
+are unchanged. A malformed entry stops the start.
+---
+ README.md                |  1 +
+ scripts/config.sh        |  6 ++++++
+ scripts/local.sh.example |  1 +
+ tools/test_extra_env.py  | 46 ++++++++++++++++++++++++++++++++++++++++
+ 4 files changed, 54 insertions(+)
+ create mode 100644 tools/test_extra_env.py
+
+diff --git a/README.md b/README.md
+index ec5cdd0..0293dda 100755
+--- a/README.md
++++ b/README.md
+@@ -187,6 +187,7 @@ Settings load in order: environment → `scripts/local.sh` → `.env` → defaul
+ | `PF_MOE_FP8` | `0` | Opt-in native `sm_89+`/`sm_121` FP8 Tensor Core (`QMMA.16832`) routed MoE EXL3 prefill (`0129`, `TF_DSV41_PF_MOE_FP8`, all 7 widths `K2 ∈ {3,4,5,6,7,8,10}`; requires `GM_V2 != 0`) |
+ | `PF_MOE_BF16_Y`, `PF_ROUTER_TC`, `PF_WS_KEEP` | `0`, `0`, `0` | Opt-in prefill follow-ups (`0130`): BF16 routed `down2` output + `combine_add_bf16`, cuBLASLt BF16→FP32 Tensor Core prefill MoE router, and persistent 4K workspace retention (`PF_WS_FLOOR_GIB` guard) |
+ | `ENGRAM_WKV_FP8`, `CUDA_FUSE_DEC` | `0`, `1` | Opt-in `0132` FP8 E4M3 `engram.wkv` (`ENGRAM_WKV_FP8=1` for `2×` decode, `-157 MB/rank`; default `0` keeps BF16) and bit-exact native CUDA `dsv41_engram_fuse_dec` (`7.6×`, default `1`, set `0` for Triton `_fuse_dec`) |
++| `EXTRA_ENV` | unset | Engine switches that have no recipe name of their own, and NCCL's, handed to both ranks last: `EXTRA_ENV="TF_NAME=value NCCL_NAME=value"`. Anything else stops the start |
+ | `PREFILL_ROWS` | unset | Optional prompt segment size for asset generation and both ranks. Use multiples of 16 from 32 to 2048, or 4096 with `PF_4K=1`. Changing this can change which Triton kernels are needed. Leave preparation on automatic and use `./start.sh restart` to rebuild missing kernels. |
+ | `THINKING`, `REASONING_EFFORT` | `1`, `high` | Default reasoning mode |
+ | `THINKING_BUDGET_LOW`, `THINKING_BUDGET_MEDIUM` | `0`, `0` | Opt-in per-effort reasoning token caps (`--thinking-budget-low` / `--thinking-budget-medium`) when a request omits `thinking_budget` (`0` disables) |
+diff --git a/scripts/config.sh b/scripts/config.sh
+index f502c08..e3dbdb9 100755
+--- a/scripts/config.sh
++++ b/scripts/config.sh
+@@ -662,6 +662,12 @@ dsv41_engine_env() {
+   if [[ "$ENGINE_MALLOC_TUNING" == 1 ]]; then
+     _out+=("MALLOC_ARENA_MAX=2" "MALLOC_MMAP_THRESHOLD_=131072" "MALLOC_TRIM_THRESHOLD_=131072")
+   fi
++  # engine switches without a recipe name of their own, and NCCL's, for both ranks: EXTRA_ENV="TF_NAME=value NCCL_NAME=value". Last, so it wins over the recipe's own value.
++  local _kv
++  for _kv in ${EXTRA_ENV:-}; do
++    [[ "$_kv" =~ ^(TF|NCCL)_[A-Z0-9_]+=.*$ ]] || die "EXTRA_ENV: '$_kv' is not TF_NAME=value or NCCL_NAME=value"
++    _out+=("$_kv")
++  done
+ }
+ 
+ # Compatibility stubs for stop.sh (formerly scripts/port.sh)
+diff --git a/scripts/local.sh.example b/scripts/local.sh.example
+index 576c61f..9401bdc 100755
+--- a/scripts/local.sh.example
++++ b/scripts/local.sh.example
+@@ -54,6 +54,7 @@ WORKER=user@192.0.2.2          # SSH target of the second Spark (key-based: ssh-
+ # SESSION_SLOTS=1
+ # SESSION_DISK=1                 # 0: RAM-only sessions (leaves TF_DSV41_SESSION_DISK unset and skips /sessions mount; default 1 writes unencrypted token IDs under /sessions that persist across ./stop.sh)
+ # SESSION_RESIDENT_GIB=          # optional cap in GiB on idle KV sessions (unset: unlimited, 0: none idle)
++# EXTRA_ENV="TF_NAME=value"      # engine switches without a recipe name, for both ranks
+ # SESSION_REWIND=1               # an edited or shortened chat resumes where it changed (0: read again from an older state or the start)
+ # SESSION_MARKS=1    # 0090 opt-in (default 0): optional extra system-prefix and long-prompt rewind snapshots
+ 
+diff --git a/tools/test_extra_env.py b/tools/test_extra_env.py
+new file mode 100644
+index 0000000..0498b36
+--- /dev/null
++++ b/tools/test_extra_env.py
+@@ -0,0 +1,46 @@
++#!/usr/bin/env python3
++"""EXTRA_ENV: engine switches without a recipe name reach both ranks, later than the recipe's own value, and a malformed one stops the launch."""
++import shlex
++import unittest
++
++import test_pool_settings
++
++
++class ExtraEnvTest(test_pool_settings.PoolSettingsTest):
++    test_raw_engine_exports_cannot_override_rank_mapping = None
++
++    def commands(self, result):
++        self.assertEqual(result.returncode, 0, result.stderr)
++        cmds = [shlex.split(s) for s in result.stdout.splitlines() if "docker run " in s]
++        self.assertEqual(len(cmds), 2)
++        return cmds
++
++    def last(self, cmd, name):
++        return [a.split("=", 1)[1] for a in cmd if a.startswith(name + "=")][-1]
++
++    def test_both_ranks_get_them_and_it_wins(self):
++        for cmd in self.commands(self.launch(WORKER="test-peer", EXTRA_ENV="TF_TP_ROCE_TRACE=/dev/shm/roce-trace TF_DSV41_COEF_LATE=1")):
++            self.assertEqual(self.last(cmd, "TF_TP_ROCE_TRACE"), "/dev/shm/roce-trace")
++            self.assertEqual(self.last(cmd, "TF_DSV41_COEF_LATE"), "1")
++
++    def test_nccl_settings_win_over_the_recipes_trim(self):
++        for cmd in self.commands(self.launch(WORKER="test-peer", EXTRA_ENV="NCCL_PROXY_CPUSET=5-9,15-17 NCCL_MAX_NCHANNELS=8")):
++            self.assertEqual(self.last(cmd, "NCCL_PROXY_CPUSET"), "5-9,15-17")
++            self.assertEqual(self.last(cmd, "NCCL_MAX_NCHANNELS"), "8")
++            self.assertEqual(self.last(cmd, "NCCL_BUFFSIZE"), "2097152")
++
++    def test_unset_changes_nothing(self):
++        self.assertEqual(self.commands(self.launch(WORKER="test-peer")), self.commands(self.launch(WORKER="test-peer", EXTRA_ENV="")))
++        self.assertFalse([a for c in self.commands(self.launch(WORKER="test-peer")) for a in c if a.startswith("TF_TP_ROCE_TRACE")])
++
++    def test_malformed_refuses(self):
++        for bad in ("PATH=/x", "TF_DSV41_COEF_LATE", "tf_x=1", "NCCLX=1", "NCCL_DEBUG"):
++            with self.subTest(bad=bad):
++                r = self.launch(WORKER="test-peer", EXTRA_ENV=bad)
++                self.assertNotEqual(r.returncode, 0)
++                self.assertIn("EXTRA_ENV", r.stderr + r.stdout)
++
++
++del test_pool_settings
++if __name__ == "__main__":
++    unittest.main()

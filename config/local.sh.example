@@ -1,0 +1,23 @@
+# The settings of this build for the recipe's scripts/local.sh, beside your own (WORKER, MODEL_DIR, PORT, ...). Each can be taken out alone.
+PARALLEL=4
+# a changed prompt resumes where it changed (hackenschere, upstream #316)
+SESSION_REWIND=1
+# rows of a prompt's piece while somebody else's reply is being written (recipe default 512)
+PREFILL_DECODE_ROWS=1024
+# writing: upstream's own exact switches, off in the recipe
+COEF_LATE=1
+LIN2_CLUSTER=1
+MHC_PROJ_MIN_ROWS=2
+L2PF_O_NO_IX=1
+DENSE_PDL=1
+# the network thread on a fast core of its own
+ROCE_CPU=18
+# at every start measure what a writing round costs and hash the results of 47 fixed windows (patch 0206). Not needed to run: leave this line and
+# TF_DSV41_CALIB_DIGEST out and the engine reuses a stored measurement
+CALIB=measure
+# our engine patches' switches, and two of NCCL's, for both Sparks:
+EXTRA_ENV="TF_DSV41_X3LD_EPI_PD_GU=2 TF_DSV41_X3LD_EPI_GU_WIDE=1 TF_DSV41_X3LD_EPI_GU_FILL=4 TF_DSV41_ENGRAM_X8=1 TF_DSV41_ENGRAM_CPU=auto TF_DSV41_ENGRAM_SPIN_US=5000 TF_DSV41_PREFETCH_LATE=1 TF_DSV41_GM_AHEAD=1 TF_DSV41_PREPARED_READERS=4 TF_DSV41_ADMIT_READERS=16 TF_TP_FATE_THREADS=1 TF_DSV41_CALIB_DIGEST=3 NCCL_MAX_NCHANNELS=8 NCCL_PROXY_CPUSET=5-9,15-17"
+# Optional, a third machine's memory for the Engram rows (memory-service/README.md):
+# ENGRAM_REMOTE=1
+# ENGRAM_REMOTE_ADDR_R0=192.0.2.1:18611
+# ENGRAM_REMOTE_ADDR_R1=198.51.100.1:18611

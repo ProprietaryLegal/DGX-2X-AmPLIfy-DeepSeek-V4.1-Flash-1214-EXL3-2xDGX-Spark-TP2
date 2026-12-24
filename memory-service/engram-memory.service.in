@@ -1,0 +1,23 @@
+# engram-memory.service: made from this template by engram-memory.sh install. A SYSTEM unit because it pins 203 GB: a user's unit got 63 GiB of locked
+# memory on our host whatever it asked. Not enabled at boot, never restarted by itself: the Sparks go on with their own drives when it is away.
+[Unit]
+Description=DeepSeek Engram tables in this machine's memory, read by two DGX Sparks' network cards
+
+[Service]
+Type=notify
+User=@USER@
+EnvironmentFile=@DIR@/service.env
+ExecStart=@DIR@/engram-memory --tables @DIR@/tables.txt --shards ${SHARDS} --serve 0=${ADDRESS_RANK0} --serve 1=${ADDRESS_RANK1} --port ${PORT} --limit-gib ${LIMIT_GIB} --leave-gib ${LEAVE_GIB}
+LimitMEMLOCK=infinity
+Nice=15
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7
+OOMScoreAdjust=800
+Restart=no
+# it answers "loading" and logs each table meanwhile; the whole load is minutes, not seconds
+TimeoutStartSec=1800
+TimeoutStopSec=60
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=yes
