@@ -1,5 +1,7 @@
 # Results, one row a test, wins and losses
 
+This page is the build of December 23. What came after it: [RESULTS-2026-12-24.md](RESULTS-2026-12-24.md).
+
 Every number carries its origin: **MEASURED** (on our two DGX Sparks on 2026-12-23 and 24, unless another machine is named), **UPSTREAM** (its author's
 figure, with a link) or **ESTIMATE** (arithmetic). The rule and the prediction of each test were written down before its data. A result that decides
 nothing is called INCONCLUSIVE and is not a pass.

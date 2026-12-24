@@ -1,0 +1,5 @@
+# Only for a benchmark that asks for prompt log-probabilities and cache_salt (SparkModelBench): these lines after those of local.sh.example.
+# Never leave them on in a server people use: while a prompt is scored every other request waits, and one Spark out of memory for it ends the pair.
+ENGRAM_REMOTE=0
+SESSION_DISK=0                  # kept conversations in memory only: the benchmark writes nothing to the drives
+EXTRA_ENV+=" TF_DSV41_CACHE_SALT=1 TF_DSV41_PROMPT_LOGPROBS=1"
