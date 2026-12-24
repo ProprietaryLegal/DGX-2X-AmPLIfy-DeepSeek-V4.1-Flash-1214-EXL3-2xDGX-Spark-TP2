@@ -9,7 +9,7 @@ This repository changes and quotes work of others, which keeps its own copyright
 TensorFold
   https://github.com/ashhart/TensorFold (commit 83b5b7f186570f74066f31454b43f499d54a8628)
   TensorFold / Copyright 2026 TensorFold contributors / https://github.com/ashhart/TensorFold
-  Apache License, Version 2.0. patches/engine/0201 to 0248 modify its files; 0225, 0230 and 0232
+  Apache License, Version 2.0. patches/engine/0201 to 0263 modify its files; 0225, 0230 and 0232
   carry over changes of its other branches (fec7a61cd7, bff83f21cb, 79e082b8ae), adapted.
 
 DeepSeek-V4.1-Flash-1214 EXL3 on 2x DGX Sparks with TensorFold
@@ -21,7 +21,9 @@ deepseek-v41-tensorfold-spark
   https://github.com/jayleaton/deepseek-v41-tensorfold-spark
   Copyright 2026 Jay Leaton (https://x.com/jayleaton). Apache License, Version 2.0.
   patches/engine/0220 contains its fused mixing kernel and row split (patches 0071, 0072), changed: wired to the recipe's engine, own rows for the Engram layers and
-  attention, both ranks' settings compared. 0221 and 0243 contain kernels after its patches 0082 and 0131, rewritten to keep the served kernels' order of arithmetic.
+  attention, both ranks' settings compared. 0221, 0243 and 0252 contain kernels after its patches 0082 and 0131, rewritten to keep the served kernels' order of arithmetic;
+  0256 follows its patch 0130. 0251 contains its prompt kernels (patches 0073, 0074, 0133 and later), there adapted from MiaAI-Lab's patches 0026 and 0032; changed: without the
+  16-bit sums and outputs and the widths this engine does not use. 0257 builds the same kernels for 4-bit weights.
 
 DeepSeek-V4.1-Flash-1214-BeastLlama
   https://github.com/random-llama/DeepSeek-V4.1-Flash-1214-BeastLlama. Apache License, Version 2.0.

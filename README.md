@@ -4,72 +4,91 @@ Built by [PLI Labs](https://proprietarylegal.com/labs.html) · [proprietarylegal
 
 DeepSeek-V4.1-Flash-1214 served from two NVIDIA DGX Sparks. The base is
 [MiaAI-Lab's two-Spark recipe](https://github.com/MiaAI-Lab/DeepSeek-V4.1-Flash-1214-2x-DGX-Sparks) v1.6.1 and its engine,
-[ashhart/TensorFold](https://github.com/ashhart/TensorFold) at `83b5b7f1`. This repository holds what we put on top: forty-eight engine patches, two recipe
+[ashhart/TensorFold](https://github.com/ashhart/TensorFold) at `83b5b7f1`. This repository holds what we put on top: sixty-three engine patches, two recipe
 settings, a service that lends a third machine's memory, the tests, and every result including what did not work. It holds no weights and no compiled
 code.
 
-**This is not the full model, and it is not the recipe's output word for word.** What differs (the last two are on in this build only, not in the columns of earlier builds):
+**This form of the build is called megaspeed-honeypot.** That is the name of our engine and settings only: the model is DeepSeek-V4.1-Flash-1214, unchanged by us, in
+[Plus-Ten's EXL3 2.8-bit weights](https://huggingface.co/Plus-Ten/DeepSeek-V4.1-Flash-1214-EXL3-2.8bpw) ([how to put them together](weights/README.md)). The form before it, on Mia-AiLab's
+2.9-bit weights, is commit `561f7a6b62`.
+
+**This is not the full model, and it is not the recipe's output word for word.** What differs:
 
 | What | Since | Effect | Off |
 |---|---|---|---|
-| The weights: a third party's EXL3 quantization, 2.92 bits a weight; the KV cache in FP8 | the recipe | rounds | - |
+| The weights: Plus-Ten's EXL3 quantization, routed experts 2.778 bits on average, attention 4 bits. The recipe's are Mia-AiLab's, 2.92 bits | **new here** | rounds, by its maker's measurement a little less than the recipe's | `MODEL_DIR` |
+| The KV cache in FP8 | the recipe | rounds | - |
 | `EXPERT_TOPP=0.85`: while a reply is written, each token uses its strongest experts up to 85 % of their weight, at least three of six | the recipe's default | leaves out | `EXPERT_TOPP=` (empty, not left out) |
 | `PF_DENSE_FP8=1`: prompts, layers outside the experts in 8-bit floating point | the recipe's default | rounds | `PF_DENSE_FP8=0` |
-| `PF_MOE_FP8=1`: prompts, the experts in 8-bit floating point as well (npushkarev's kernels) | **new here** | rounds, only what is read | see `config/local.sh.example` |
-| `TF_DSV41_NON_BOS_GUARD=1`: 22 experts that serve the begin-of-text token are closed to all others | **new here** | changes replies a little, repairs short greetings | leave it out |
+| `PF_MOE_FP8=1`: prompts, the experts in 8-bit floating point as well (npushkarev's kernels) | `561f7a6b62` | rounds, only what is read | see `config/local.sh.example` |
+| `TF_DSV41_NON_BOS_GUARD=1`: 22 experts that serve the begin-of-text token are closed to all others | `561f7a6b62` | changes replies a little, repairs short greetings | leave it out |
 
 Everything else we added computes the same numbers as without it, or changes only the drafter's guesses (0245). The model itself decides every word. But a guess more or less changes how many
 rows a round has, and rounding depends on that: a reply can come out in other words, as it can between any two starts of the recipe.
 
 ## Speed
 
-| | Recipe v1.5.2, as we served it first | This repository on December 23 | **This build** | Change from the first |
+| | Recipe v1.5.2, as we served it first | Our build `561f7a6b62`, this morning | **This build** | Change from this morning |
 |---|---:|---:|---:|---:|
-| Reading a 97K-token prompt, to the first token | 39.2 s | 34.0 s (2,864 tok/s) | **20.4 s** (4,776 tok/s) | -48.0 % |
-| Reading a 42K-token prompt | 16.5 s | 14.7 s (2,877 tok/s) | **9.4 s** (4,498 tok/s) | -42.9 % |
-| A second turn on 101K tokens | 0.91 s | 0.78 s | **0.55 s** | -39.8 % |
-| Reading a 42K prompt while a reply is being written | 30.1 s | 27.0 s | **18.1 s** | -40.0 % |
-| and that reply meanwhile | 115 ms a round | 64 ms | **61.9 ms** | -46.0 % |
-| A short request while a 97K prompt is read, middle / longest | not measured | 2.76 / 3.01 s | **1.42 / 2.73 s** | |
-| One reply | 64.3 tok/s, 34.3 ms a round | 69.7 tok/s, 32.5 ms | **70.8 tok/s**, 31.6 ms | -7.9 % a round |
-| Two replies at once, together | 94.0 tok/s, 44.4 ms | 101.0 tok/s, 41.6 ms | **100.6 tok/s**, 39.9 ms | -10.0 % |
-| Four replies at once, together | 130.5 tok/s, 61.5 ms | 135.6 tok/s, 57.6 ms | **141.1 tok/s**, 56.3 ms | -8.3 % |
-| Eight requests at once on 20K to 100K tokens, together | not measured | not measured | **149 tok/s, each 20 once it writes, first word after 1.9 s in the middle, 2.5 at the longest** (with four slots 129 tok/s, each 34 once it writes, first word after 10.9 s in the middle, 23.6 at the longest) | |
+| Reading a 97K-token prompt, to the first token | 39.2 s | 20.4 s | **18.2 and 25.8 s** (5,362 and 3,773 tok/s) | -10.9 % and +26.6 % |
+| Reading a 42K-token prompt | 16.5 s | 9.4 s | **8.2 s** (5,144 tok/s) | -12.7 % |
+| A second turn on 101K tokens | 0.91 s | 0.55 s | **0.52 s** | -4.6 % |
+| Reading a 42K prompt while a reply is being written | 30.1 s | 18.1 s | **11.1 s** | -38.8 % |
+| and that reply, over all its 700 tokens | not kept | 36.8 tok/s | **38.3 tok/s** | +4.1 % |
+| A short request while a 97K prompt is read, middle / longest | not measured | 1.42 / 2.73 s | **1.55 / 2.64 s** | |
+| Eight short prompts at once, first word of the last | not measured | 2.57 s | **1.56 s** | -39.3 % |
+| One reply | 64.3 tok/s, 34.3 ms a round | 70.8 tok/s, 31.6 ms | **74.6 tok/s**, 29.9 ms | -5.5 % a round |
+| Two replies at once, together | 94.0 tok/s, 44.4 ms | 100.6 tok/s, 39.9 ms | **107.4 tok/s**, 38.6 ms | -3.4 % |
+| Four replies at once, together | 130.5 tok/s, 61.5 ms | 141.1 tok/s, 56.3 ms | **143.4 tok/s**, 52.8 ms | -6.3 % |
+| Eight requests at once on 20K to 100K tokens, together | not measured | 149 tok/s, first word after 1.9 s in the middle | **161 tok/s, each 21 once it writes, first word after 1.0 s in the middle, 1.1 at the longest** | |
 
-This round is about reading. Writing gained less: against December 23's build the time of a round changes by -2.5 % (one reply), -4.1 % (two) and -0.6 % (four) in the same night, and tokens a second lie inside the spread between
-two starts, or close to it. Reading, the second turn, the short request and the greetings were measured with four streams, writing and memory with eight; nothing else differed. Tokens a second swing with how many guesses a text lets through; the time of a round is the steadier figure. Reading swings little.
+**What a bigger reading share costs.** While a prompt is read beside a reply, reading now takes 80 % of the time instead of 50 (`PREFILL_SHARE=0.8`). The prompt is there sooner; the reply that is
+being written meanwhile runs at about 17 tokens a second until the prompt is in, instead of 75 before it came, and pauses 0.7 s at the longest. Nothing changes when nobody is reading.
+Take the line out if your users write more than they read.
 
-Conditions: two DGX Sparks (GB10, 128 GB each) joined by one cable (RoCE), stock clocks, eight streams, 1M context,
-[Mia-AiLab/DeepSeek-V4.1-Flash-1214-EXL3-v3-2.9bpw](https://huggingface.co/Mia-AiLab/DeepSeek-V4.1-Flash-1214-EXL3-v3-2.9bpw) at `d6b31baf`. Temperature 1, thinking on,
-700 tokens a reply, on long statute texts of 20K to 100K tokens (public law). MEASURED with [`tools/sparkbench.py`](tools/sparkbench.py), two repeats a cell. The second column
-and this build's had the Engram rows from a third machine's memory; from the Sparks' own drives a new short prompt starts about 0.03 s later and everything else is the same
-([RESULTS.md](RESULTS.md)). Writing speed depends on the text: these are long legal prompts at temperature 1, not the short greedy prompts of most tables, so do not set them beside
-other builds' figures.
+Conditions: two DGX Sparks (GB10, 128 GB each) joined by one cable (RoCE), stock clocks, eight streams, 1M context, Plus-Ten's weights at `3953ff76` (the first two columns: Mia-AiLab's at `d6b31baf`).
+Temperature 1, thinking on, 700 tokens a reply, on long statute texts of 20K to 100K tokens (public law). MEASURED with [`tools/sparkbench.py`](tools/sparkbench.py); every cell of the last column comes from one start,
+one or two replies four times, the rest twice. The Engram rows came from a third machine's memory; from the Sparks' own drives a new short prompt starts about 0.03 s later and everything else is the same ([RESULTS.md](RESULTS.md)). The row
+of eight short prompts in the middle column is of a later engine with joint reading switched off. Writing speed depends on the text: these are long legal prompts at temperature 1, not the short greedy
+prompts of most tables, so do not set them beside other builds' figures. Two figures in one
+place are two repeats more than 10 % apart: a single long read takes longer now and then, by our counters mostly while Linux moves memory about on a Spark ([evening's results](RESULTS-2026-12-24-evening.md)).
 
 ## SparkModelBench
 
-One configuration fixed beforehand, one run, two Sparks and nothing else ([Enntity/sparkmodelbench](https://github.com/Enntity/sparkmodelbench), protocol 4, low effort). Commit `561f7a6b62` of this repository:
+**megaspeed-honeypot.** One configuration fixed beforehand, one run that counts, two Sparks and nothing else ([Enntity/sparkmodelbench](https://github.com/Enntity/sparkmodelbench), protocol 4, low effort). Not run yet on this build:
 
-| | |
-|---|---:|
-| SparkIndex | **74.9**, by their scoring program; not yet on their board |
-| Quality tasks, of 12 | 11 |
-| Two-hop needles, of 24 | 24 |
-| Prompt NLL, short / 32K (their reference 1.2955 / 0.5542) | 1.3162 / 0.5610 |
-| Cold reading, 8K / 32K / 64K / 128K / 256K, tok/s | 3,553 / 4,741 / 4,957 / 4,987 / 4,887 |
-| Writing: code / prose / structured, tok/s | 94.2 / 61.2 / 129.4 |
-| Four prompts a second apart, all done after | 32.3 s |
-| 1 / 2 / 4 / 8 requests at once, together, tok/s | 69.0 / 100.8 / 133.3 / 172.9 |
+| | This build | `561f7a6b62`, this morning |
+|---|---:|---:|
+| SparkIndex | not run yet | 74.9, [on their board](https://enntity.github.io/sparkmodelbench/?run=deepseek-v41-flash-1214-pli-labs-1214-tp2) |
+| Quality tasks, of 12 | not run yet | 11 |
+| Two-hop needles, of 24 | not run yet | 24 |
+| Prompt NLL, short / 32K (their reference 1.2955 / 0.5542) | not run yet | 1.3162 / 0.5610 |
+| Cold reading, 8K / 32K / 64K / 128K / 256K, tok/s | not run yet | 3,553 / 4,741 / 4,957 / 4,987 / 4,887 |
+| Writing: code / prose / structured, tok/s | not run yet | 94.2 / 61.2 / 129.4 |
+| Four prompts a second apart, all done after | not run yet | 32.3 s |
+| 1 / 2 / 4 / 8 requests at once, together, tok/s | not run yet | 69.0 / 100.8 / 133.3 / 172.9 |
 
-Known before the scored run: the whole suite on our build of December 23, and two of its lanes, c4 and concurrency, on this build without patch 0248: test start E8 (four slots): c4 31.7 s, concurrency 69 / 102 / 137 / 132 tok/s at 1 / 2 / 4 / 8; test start S8 (eight slots): c4 31.2 s, concurrency 76 / 96 / 140 / 172 tok/s at 1 / 2 / 4 / 8. These two lanes were reported, not judged: no setting was chosen by them. Four or eight slots was decided by tests of our own; the gain with eight chats by one with eight long chats on public law texts, a rule set before the eight-slot start had given any figure. A check that every feature answers ran on the same server directly before the scored run, the benchmark's prompt-scoring texts once included; nothing was changed after it. An earlier check, on an earlier start, had failed: the server refused cache_salt. Patch 0248 mends that, and the whole check was made again. The prompt-scoring texts had been scored on that earlier start too, and the 32K one also on test starts before it, as one of six texts by which reading in 8 bits was judged. The machine that sent the requests was doing other work at the same time, at low priority: load 8 to 26, 15 in the middle, on 48 processor threads, over the seven measured lanes; the capability probes after them are not in this figure. The Sparks served nothing else. Failed tasks: statement-redact (model exhausted output token cap). The short texts' loss is 0.0207 above their reference, past their tolerance of 0.015, so their table marks the entry yellow. It ran with [`config/local.sh.benchmark`](config/local.sh.benchmark) on top of the settings below: two switches that let the server answer prompt log-probabilities and
+Known before the scored run: everything of our first entry of the same day (74.9 on commit 561f7a6b62), its texts, answers and one failed task included. After it we reckoned with the benchmark's public scoring program what faster reading, other weights, a larger reading share and short prompts read together would bring, and we chose what to build and which weights to try partly by that. All of it runs in our daily server too. The weights were taken for their speed and for their accuracy as their maker measured it, and admitted by a rule of ours that uses the benchmark's 47 prompt-scoring texts: they were scored on these weights twice, with the greeting guard off and on, on engines just before this one. No setting was changed after that because of a score. No agent task, needle, writing, reading, c4 or concurrency lane of the benchmark had run on these weights or this engine. It will run with [`config/local.sh.benchmark`](config/local.sh.benchmark) on top of the settings below: two switches that let the server answer prompt log-probabilities and
 `cache_salt`, and kept conversations in memory only. Prompt NLL covers how a prompt is read; it says nothing about the experts left out while writing.
 
 ## What it costs in accuracy
 
-MEASURED on six public texts, 179,432 scored tokens, against the same weights read exactly: 8-bit reading changes the mean log loss by -0.0014 nats a token (error 0.0006), so no loss is shown over all of them.
-On the two statute texts there is a small one, +0.003 and +0.005. It changes 2.2 % of first choices, about as many (1.8 %) as writing the same tokens instead of reading them.
-On the benchmark's 32K text: 0.5588, all exact 0.5590, their reference 0.5542. Measured before the greeting guard and with the recipe's `PF_ROUTER_TC=1`, which this build does not use. What the experts left
-out while writing (`EXPERT_TOPP=0.85`, on, as in the recipe) cost is not measured.
+**The weights.** Their maker compared both packs with the original by one tool on 66 prompts of its own: KL 0.0143 for this pack against 0.0181 for the recipe's, on final answers (UPSTREAM, not repeated by us).
+Our own check, before we took them, on the prompt-scoring texts of SparkModelBench (nats a token, lower is better), greeting guard on in both:
+
+| | Mia-AiLab 2.9 | Plus-Ten 2.8 |
+|---|---:|---:|
+| 46 short texts, as the benchmark sends them | 1.3162 | 1.3152 (difference -0.0010, error 0.0018) |
+| the same as a user's message in a chat | 1.3990 | **1.3781** (-0.0209, error 0.0086) |
+| 32K of code | 0.5610 | 0.5643 |
+| short greetings broken, of 36 | 0 | 0 |
+
+**The greeting guard.** The benchmark sends its texts without the begin-of-text token; there the guard costs 0.007 nats a token (1.3152 with it, 1.3084 without). In a chat, which always starts with that token, it
+improves the score by 0.052 (1.3781 with it, 1.4300 without), and without it 22 of 36 short greetings came out broken. So it stays on, also for the benchmark, where it costs us points.
+
+**8-bit reading**, measured this morning on the recipe's weights, six public texts, 179,432 scored tokens, against the same weights read exactly: -0.0014 nats a token (error 0.0006), so no loss is shown over
+all of them; on two statute texts a small one, +0.003 and +0.005. With Plus-Ten's 4-bit projections (0257) on the benchmark's short texts: 1.3070 before the change of weights, 1.3084 after, guard off in both.
+What the experts left out while writing (`EXPERT_TOPP=0.85`, on, as in the recipe) cost is not measured.
 
 ## Where it comes from
 
@@ -77,7 +96,13 @@ out while writing (`EXPERT_TOPP=0.85`, on, as in the recipe) cost is not measure
 
 | Part | By | What it brings, MEASURED here |
 |---|---|---|
-| **New in this round** | | |
+| **New in this form** | | |
+| Weights with 4-bit attention, read in 8-bit arithmetic (0257) | Plus-Ten; kernels after jayleaton and MiaAI-Lab | a writing round -5.4 % with one reply, -4.1 % with two, -8.0 % with four, against the recipe's weights on the engine just before this one, another start |
+| Reading: each Spark routes its own rows, joined rotations, attention's output in 8 bits, 128 rows a pass, Engram's exchanges hidden (0250, 0251, 0253 to 0256) | PLI Labs; kernels after jayleaton; row routing after an idea of Flare's | together, all exact, on the recipe's weights: a 97K prompt in 18.9 to 19.6 s instead of 20.3 to 21.5, in the mean -6.9 %; a 42K one -4.1 % |
+| Short prompts of several requests read in one program (0261) | PLI Labs | eight at once: first word of the last 2.57 -> 1.63 s, four at once 1.34 -> 1.10 |
+| A reading share of 0.8 | the recipe's setting | a 42K prompt beside a writer: first word after 10.9 to 11.1 s instead of 18.1 (on the recipe's weights, together with the reading parts above) |
+| Room for eight tasks of 200,000 tokens (`POOL_TOKENS`) | the recipe's setting | about 0.47 GiB a Spark |
+| **New this morning** | | |
 | Up to four pieces of a prompt share one pass over the experts (0218) | PLI Labs, after BeastLlama | with 8-bit experts a 97K prompt in 26.0 to 26.2 s instead of 34.0 |
 | Exchanges beside another piece's work, each Spark mixes its own rows, CUDA attention, wider router, shared context search (0219 to 0221, 0225, 0227) | PLI Labs, after jayleaton and ashhart | with 0218, all exact: 34.0 -> 24.1 to 24.6 s; with 8-bit experts too: 21.0 to 21.1 s |
 | 8-bit experts that ask for their weights ahead (0224) | npushkarev's kernels; PLI Labs | 18.5 -> 14.6 ms a layer |
@@ -96,11 +121,16 @@ out while writing (`EXPERT_TOPP=0.85`, on, as in the recipe) cost is not measure
 | `NCCL_MAX_NCHANNELS=8` | a setting | about 1 to 2 % on a long prompt |
 | Prepared weights read by several threads (0212, 0213) | PLI Labs, after micachi's idea | 99 GiB a Spark in 8 and 21 s instead of 76 and 88. With v1.6.1's kept checksums a start takes about 1.5 to 2 minutes instead of 5 |
 
-Every test, with its verdict: **[RESULTS.md](RESULTS.md)** (December 23) and **[RESULTS-2026-12-24.md](RESULTS-2026-12-24.md)** (this round).
+Every test, with its verdict: **[RESULTS.md](RESULTS.md)** (December 23), **[RESULTS-2026-12-24.md](RESULTS-2026-12-24.md)** (this morning's build) and
+**[RESULTS-2026-12-24-evening.md](RESULTS-2026-12-24-evening.md)** (this one).
 
 ## What did not gain, or is not served
 
-- **8-bit exchanges between the Sparks, 8-bit attention, 128 rows a pass (0228), the router's bias in 32 bits (0234)**: closed, slower than what we have, or not decided. Off.
+- **Groups of eight pieces** (0260 allows them): no faster to read, and everybody who waits waits longer. Four stay.
+- **Plain 8-bit copies of the dense weights** (0249): right, but 1.7 ms per 1,000 tokens for 1.09 GiB. Off.
+- **Keeping the reading workspace between prompts** (`TF_DSV41_PF_WS_KEEP`, upstream's switch, mended in 0260 and 0262): no gain shown. Off.
+- **A writing round's attention at 1 to 4 rows** (0252): its kernel is 20 to 37 % quicker, on the server no gain could be seen. On, since the bytes are the same.
+- **8-bit exchanges between the Sparks, 8-bit attention, the router's bias in 32 bits (0234)**: closed, slower than what we have, or no gain. Off. Plus-Ten's pack holds the router's bias in 32 bits by itself.
 - **Always guessing five words ahead** (0215): -0.1 % with two replies.
 - **`SESSION_MARKS=1`**: works, but it writes to the drive in the middle of a read while [#295](https://github.com/MiaAI-Lab/DeepSeek-V4.1-Flash-1214-2x-DGX-Sparks/issues/295) is open.
 - **Helper threads on cores of their own** (0209, `ROCE_CPU=18`): no measurable gain. On, because it is not slower and keeps the launch core free.
@@ -117,21 +147,23 @@ You need a working two-Spark setup of MiaAI-Lab's recipe; its README explains th
 git clone https://github.com/MiaAI-Lab/DeepSeek-V4.1-Flash-1214-2x-DGX-Sparks recipe && cd recipe
 git checkout 1035d447                                             # v1.6.1
 git am <this repository>/patches/recipe/*.patch                   # #317, #316, #318, EXTRA_ENV, ENGRAM_REMOTE
-cp <this repository>/patches/engine/*.patch zig/patches-upstream/ # 0201 to 0248, applied after the recipe's own
+cp <this repository>/patches/engine/*.patch zig/patches-upstream/ # 0201 to 0263, applied after the recipe's own
+# the weights: <this repository>/weights/README.md
 cat <this repository>/config/local.sh.example >> scripts/local.sh # then look it over
 scripts/prepare.sh && ./start.sh                                  # builds the image and the kernels; the first start writes new prepared weights
 ```
 
-- The first start of v1.6.1 writes prepared weights once: 101 GiB on each Spark. Check the space first.
-- CHECKED: all 184 engine patches apply in name order with `git apply`, the way the recipe's Dockerfile applies them, and give the tree our programs were built from, but for addresses, machine
-  names and two remarks in tests, comments and labels, and one test that held the times of our own requests.
+- The first start of v1.6.1 writes prepared weights once: about 100 GiB on each Spark. Check the space first. Ours ran without them (`TF_DSV41_PREPARED_WRITE=0` in `EXTRA_ENV`), so its starts take
+  about 7 minutes instead of 2; nothing else changes.
+- CHECKED: all 199 engine patches apply in name order with `git apply`, the way the recipe's Dockerfile applies them, and give the tree our programs were built from, but for addresses, machine
+  names and three remarks in tests, comments and labels, and one test that held the times of our own requests.
 - **How our image was made.** We did not run the recipe's own image build with these files. The two programs `tensorfold-dsv41` and `tf-dsv41` were cross-built from that tree on an x86 machine:
   `zig build dsv41-serve -Dtarget=aarch64-linux-gnu -Dcpu=cortex_a725 -Dsm=121 -Doptimize=ReleaseFast`, with `-Dnvcc`, `-Ddsv41-nvcc` and `-Dtp-fatbin` pointing to the CUDA compiler and `mailbox.cu`'s
   fatbin. They were then copied over the two of the image that the recipe's v1.5.2 builds on a Spark; nothing else in it was changed. sha256:
-  `tensorfold-dsv41` `823ae9ea00c4a19b58a116a4fd87c026d5c6fb252ad9ab1c9df5946448e37d30`,
-  `tf-dsv41` `9aa9c0ef0a55f5e27d613e6da14cfd48e97a29dc9c52e841d5679576751c4d37`.
+  `tensorfold-dsv41` `df0d77ac9ff6fd3dcc99522a4a42a7d4d3b021439da96e4413ffc0ca229e3c10`,
+  `tf-dsv41` `58cd1f117596397197944ec896ccc10ffe535bc0ef685a026e9c857f1fca8af1`.
   A build by `scripts/prepare.sh` uses the same sources and the CPU of the Spark; its checksums will differ.
-- Every figure of December 24 but the SparkModelBench run was measured with the programs built before 0248 (`tensorfold-dsv41` `db1c9bbf...`). 0248 changes one line, and with `TF_DSV41_CACHE_SALT` off, as in all of them, that line gives the same value as before.
+- The last column of the speed table and the SparkModelBench run were measured with exactly these two programs. The figures of the parts come from the programs on the way to it.
 - For SparkModelBench add the lines of `config/local.sh.benchmark` for that one start and take them out again.
 - If upstream has merged one of the pull requests above by the time you read this, leave that patch out.
 
@@ -139,6 +171,10 @@ scripts/prepare.sh && ./start.sh                                  # builds the i
 engine does what the recipe's does.
 
 ## How exactness was tested
+
+Points 1 to 5 were done for the build of this morning. For this one: the kernels of 0250 to 0257 again each against what it replaces (table in the evening's results); all new reading switches on the recipe's
+weights and again on Plus-Ten's, on against off, ten texts of 1,639 to 103,342 tokens, layer checksums equal on both Sparks; and the final engine with short prompts together: the ten long texts the same again,
+and 29 short texts sent together against the same ones sent one by one, 3,480 checksums equal. Reading 4-bit weights in 8 bits (0257) rounds, so there the reference is a software one: 585 comparisons, 0 different.
 
 1. Each new kernel against the one it replaces, on real tensors, byte for byte, at every row count it serves, 20 repeats, outputs filled with NaN before. The
    test counts only after it has caught kernels built wrong on purpose. The test programs are in the patches: `dsv41-test switch-bits`, `engram-bits`, `x3ld-epi`.
@@ -160,20 +196,22 @@ serves.
 
 | | |
 |---|---|
-| [`patches/engine/`](patches/engine/README.md) | 0201 to 0248, with each one's switch and test |
+| [`patches/engine/`](patches/engine/README.md) | 0201 to 0263, with each one's switch and test |
 | [`patches/recipe/`](patches/recipe/) | three upstream pull requests under their author's name, two settings of ours |
+| [`weights/`](weights/README.md) | which weights, how to put them together, one small script; no weights |
 | [`config/local.sh.example`](config/local.sh.example) | the settings of this build, two Sparks alone |
 | [`config/local.sh.benchmark`](config/local.sh.benchmark) | three more lines, only for a benchmark start |
 | [`memory-service/`](memory-service/README.md) | the Engram tables in a third machine's memory |
 | [`tools/`](tools/README.md) | benches and checks |
-| [`RESULTS.md`](RESULTS.md), [`RESULTS-2026-12-24.md`](RESULTS-2026-12-24.md) | every test, wins and losses |
+| [`RESULTS.md`](RESULTS.md), [`RESULTS-2026-12-24.md`](RESULTS-2026-12-24.md), [`RESULTS-2026-12-24-evening.md`](RESULTS-2026-12-24-evening.md) | every test, wins and losses |
 
 ## Limits
 
-- Measured in two nights on one pair of Sparks. Hours of mixed load are not in these figures.
-- Lowest free memory while the gate ran (many tool calls, a 157K prompt, pictures, four writers): 3.90 GiB on the first Spark (rank 0), 4.83 on the second (rank 1). With eight long chats and a cold 100K read beside them: 5.06 and 5.16. December 23's set left 5.75 and 6.56.
+- Measured in two nights and a day on one pair of Sparks. Hours of mixed load are not in these figures.
+- Lowest free memory while the gate ran (many tool calls, a 157K prompt, pictures, four writers): 8.42 GiB on the first Spark (rank 0), 8.51 on the second (rank 1). With eight long chats and a cold 100K read beside them: 8.80 and 8.76. December 23's set left 5.75 and 6.56.
 - Two starts of the same program can differ by 1 to 2 % in writing; 0241 removes one cause.
 - Replies to pictures and kept conversations were tested by use, not byte by byte.
+- `reasoning_effort` on the chat route takes names only: none, minimal, low, medium, high, xhigh, max. In the prompt low is 50, high 75, max 100, as in DeepSeek's encoding reference for the 1214 release. A number is refused (HTTP 400). A budget by number (1 to 100) can be written into the prompt itself through `/v1/completions`, in the reference's words. `chat_template_kwargs: {"enable_thinking": false}` turns thinking off.
 
 ## Related
 

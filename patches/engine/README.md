@@ -1,8 +1,8 @@
-# Engine patches 0201 to 0248
+# Engine patches 0201 to 0263
 
 They apply in name order after the recipe's v1.6.1 patches 0001 to 0135 and hackenschere's 0137 and 0138 (`patches/recipe/`), on TensorFold `83b5b7f1`. Every switch is off
 unless named; with all of them off the engine does what it does without these patches. None of 0201 to 0217 changes a number the model computes;
-of the later ones 0230 and 0234 do.
+of the later ones 0230, 0234 and 0249 do, and 0257 with weights of 4 bits.
 
 "Proof" is the test that shows the bytes; "gain" is MEASURED on two Sparks. Details: [RESULTS.md](../../RESULTS.md).
 
@@ -48,7 +48,7 @@ number of another patch. The figures of single kernels are in that file.
 | 0225 | the two Sparks share a long prompt's context search (after TensorFold `fec7a61cd7`) | `TF_DSV41_INDEX_TP_SHARD=1` | exact | yes | 0202 |
 | 0226 | switches both Sparks must have alike are compared at the start | none | no | yes | 0701, 0702 |
 | 0227 | a prompt's router with more rows and experts side by side | `TF_DSV41_ROUTER_WIDE=1` | exact | yes | 0221 |
-| 0228 | 8-bit experts at 128 rows a pass | `TF_DSV41_GM_FP8_WIDE=<rows>` | no more than 8-bit reading does | **no** | 0211 |
+| 0228 | 8-bit experts at 128 rows a pass | `TF_DSV41_GM_FP8_WIDE=4096` | no more than 8-bit reading does | yes, with 0253 | 0211 |
 | 0229 | times every launch inside the writing graphs | `TF_DSV41_GRAPH_PROFILE=<file>` | no; slows the rounds | a tool | 0310 |
 | 0230 | 22 begin-of-text experts closed to every other token (port of TensorFold `bff83f21cb`) | `TF_DSV41_NON_BOS_GUARD=1` | **yes, replies change** | yes | 0621 |
 | 0231 | a prompt that leaves early gives its workspace back at once | none | no | yes | 0205, 0703 |
@@ -68,6 +68,32 @@ number of another patch. The figures of single kernels are in that file.
 | 0246 | `cache_salt`, and the log-probability of every token of a prompt | `TF_DSV41_CACHE_SALT=1 TF_DSV41_PROMPT_LOGPROBS=1` | no | **only for a benchmark**; `cache_salt` needs 0248, without it the server refuses it | 0601 to 0604 |
 | 0247 | tests | none | no | - | 0311 |
 | 0248 | mends 0246: a request with `cache_salt` is served, not refused with 400 | with 0246 | no | **only for a benchmark** | - |
+
+## 0249 to 0263 (December 24, evening)
+
+Bytes and figures: [RESULTS-2026-12-24-evening.md](../../RESULTS-2026-12-24-evening.md).
+
+| Patch | What it does | Switch | Changes numbers? | Served | In the code |
+|---|---|---|---|---|---|
+| 0249 | a prompt's dense products on plain 8-bit copies of the weights | `TF_DSV41_PF_DENSE_PLAIN=1 or 2` | **yes** | **no**, saves too little | 0208 |
+| 0250, 0255 | each Spark routes its own half of a prompt's rows (Flare's idea, own code); 0255 mends it for a server with pictures | `TF_DSV41_ROUTER_OWN=1` | exact | yes; never 0250 without 0255 | 0522 |
+| 0251 | dense projections with joined rotations and larger tiles (jayleaton 0073, 0074, 0133) | `TF_DSV41_PF_DENSE_JOIN=1` | exact | yes | 0223 |
+| 0252 | a writing round's attention at 1 to 4 rows (operands after jayleaton 0082) | `TF_DSV41_ATTN_WRITE_FEW=1` | exact | yes, no gain shown on a server | 0254 |
+| 0253 | 0228's down kernel runs two blocks an SM | with 0228 | no more than 8-bit reading does | yes | 0211 |
+| 0254 | the Engram layers' exchanges travel while another piece computes | `TF_DSV41_PF_GROUP_SIDE_ENGRAM=1` | exact | yes; 206 MB more a Spark | 0412 |
+| 0256 | a prompt's attention leaves its output rotated and in 8 bits (jayleaton 0130) | `TF_DSV41_ATTN_PF_X8=1` | exact | yes | 0255 |
+| 0257 | dense products of 4-bit weights read in 8 bits, as those of 5 and 6 | none of its own; `TF_DSV41_PF_DENSE_FP8` | **with 4-bit weights only** | yes | 0224 |
+| 0258 | the greeting guard also takes DeepSeek's published router rows (Plus-Ten's pack) | with 0230 | with 0230 | yes | 0621 |
+| 0259 | the kernel lists know every router kernel | none | no | - | - |
+| 0260 | groups of up to eight pieces; a kept workspace is numbered anew for every prompt; a finer profile | `TF_DSV41_PF_GROUP=4` as before; `TF_DSV41_PF_WS_KEEP=1` | exact | four pieces; the kept workspace **no** | 0205 |
+| 0261 | short prompts of several requests read in one program | `TF_DSV41_SHORT_JOIN=1` | exact | yes | 0509 |
+| 0262 | `TF_DSV41_PF_WS_KEEP` is compared between the ranks | none | no | - | - |
+| 0263 | the reading workspace is cleared on the engine's own stream and waited for | none, always on | no | yes | - |
+
+Host tests of our own tree at 0263: `test-dsv41-group` 52 of 52, `-short-join` 133 of 133, `-turns` 12 of 12, `-env-host` 34 of 34, `-cuda-host` 197 of 197, `test-kernel-contract` 503 of 503, `test-dsv41-device-host` 423 of 424 and
+one skipped. `-forward` and `-draft` fail in five tests each and the link tests in one, the same ones as without our patches of this round. The published tree differs from it as the main page says; its own suites were not run again.
+
+## Tests of the morning's tree
 
 Host tests of the public tree with 0201 to 0247 (0248 changes one line of the lane host and adds a test): `test-dsv41-group` 43 of 43, `test-dsv41-turns` 10 of 10, `test-dsv41-env-host` 34 of 34. Of our own tree at that state, further:
 `test-environment-host` 67 of 67, `test-dsv41-device-host` 413 of 414 and one skipped, `test-kernel-contract` 503 of 503. `test-dsv41-cuda-host` fails in two tests, `catalog_test` and `launch_bounds_test` (159 of 161),

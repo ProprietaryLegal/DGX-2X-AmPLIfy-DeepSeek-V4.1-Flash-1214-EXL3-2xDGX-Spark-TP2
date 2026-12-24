@@ -1,6 +1,12 @@
 # The settings of this build for the recipe's scripts/local.sh, beside your own (WORKER, MODEL_DIR, PORT, ...). Each can be taken out alone.
 # Two Sparks and nothing else: the Engram tables are read from each Spark's own drive.
 PARALLEL=8
+# the weights: Plus-Ten's pack with six tensors of Mia-AiLab's, put together as weights/README.md says; the second Spark's copy or NFS path in WORKER_MODEL_DIR
+MODEL_DIR=$HOME/models/hf/DeepSeek-V4.1-Flash-1214-EXL3-plusten-2.8bpw
+# room for eight tasks of 200,000 tokens and their replies; about 0.47 GiB a Spark more than the recipe's 1572864
+POOL_TOKENS=1857536
+# a prompt read beside a reply takes 80 % of the time (recipe: 50): prompts are in sooner, the reply is slower meanwhile
+PREFILL_SHARE=0.8
 # a changed prompt resumes where it changed (hackenschere, upstream #316)
 SESSION_REWIND=1
 # rows of a prompt's piece while somebody else's reply is being written (recipe default 512)
@@ -10,8 +16,8 @@ PREFILL_DECODE_ROWS=1024
 PF_MOE_FP8=1
 PF_MOE_BF16_Y=1
 # free memory, GiB a Spark, below which the reading workspace is not taken and no writing graph is recorded
-PF_WS_FLOOR_GIB=3.65
-GRAPH_FLOOR_GIB=3.5
+PF_WS_FLOOR_GIB=3.15
+GRAPH_FLOOR_GIB=3.0
 # writing: upstream's own exact switches, off in the recipe
 COEF_LATE=1
 LIN2_CLUSTER=1
@@ -30,8 +36,10 @@ EXTRA_ENV="TF_DSV41_X3LD_EPI_PD_GU=2 TF_DSV41_X3LD_EPI_GU_WIDE=1 TF_DSV41_X3LD_E
 EXTRA_ENV+=" TF_DSV41_PF_GROUP=4 TF_DSV41_PF_GROUP_SIDE=1 TF_DSV41_MHC_PF_SPLIT=1 TF_DSV41_MHC_PF_FUSED=1 TF_DSV41_PF_ATTN_OWN=1 TF_DSV41_ATTN_PF_CUDA=1 TF_DSV41_ATTN_RMS2_CUDA=1 TF_DSV41_ROUTER_WIDE=1 TF_DSV41_INDEX_TP_SHARD=1 TF_DSV41_TOKEN_CACHE=1 TF_DSV41_GM_FP8_AHEAD=1 TF_DSV41_GM_GU2=1"
 # several requests at once, 0232, 0233 and one of the engine's own (BATCH_SHORT):
 EXTRA_ENV+=" TF_DSV41_LAYER_TURNS=250 TF_DSV41_DEBT_BOUND=1 TF_DSV41_BATCH_SHORT=2048 TF_DSV41_ENDING_FIRST=1"
-# writing, 0235, 0236, 0238, 0241, 0243, 0245:
-EXTRA_ENV+=" TF_DSV41_IX_WP_KERNEL=1 TF_DSV41_SEARCH_FIRST=1 TF_DSV41_ROUTER_ROUND=1 TF_TP_PLAN_DRAW=1 TF_DSV41_ATTN_WRITE=1 TF_DSV41_DS_HEAD2=1"
+# reading, 0250 to 0256 (0257 has no switch), and short prompts of several requests together, 0261:
+EXTRA_ENV+=" TF_DSV41_ROUTER_OWN=1 TF_DSV41_PF_DENSE_JOIN=1 TF_DSV41_ATTN_PF_X8=1 TF_DSV41_GM_FP8_WIDE=4096 TF_DSV41_PF_GROUP_SIDE_ENGRAM=1 TF_DSV41_SHORT_JOIN=1"
+# writing, 0235, 0236, 0238, 0241, 0243, 0245, 0252:
+EXTRA_ENV+=" TF_DSV41_IX_WP_KERNEL=1 TF_DSV41_SEARCH_FIRST=1 TF_DSV41_ROUTER_ROUND=1 TF_TP_PLAN_DRAW=1 TF_DSV41_ATTN_WRITE=1 TF_DSV41_DS_HEAD2=1 TF_DSV41_ATTN_WRITE_FEW=1"
 # CHANGES REPLIES: short greetings no longer break, 0230:
 EXTRA_ENV+=" TF_DSV41_NON_BOS_GUARD=1"
 # Optional, a third machine's memory for the Engram rows (memory-service/README.md):
