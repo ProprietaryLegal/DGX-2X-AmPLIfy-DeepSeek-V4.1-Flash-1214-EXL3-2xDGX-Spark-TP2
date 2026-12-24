@@ -4,7 +4,7 @@ Built by [PLI Labs](https://proprietarylegal.com/labs.html) · [proprietarylegal
 
 DeepSeek-V4.1-Flash-1214 served from two NVIDIA DGX Sparks. The base is
 [MiaAI-Lab's two-Spark recipe](https://github.com/MiaAI-Lab/DeepSeek-V4.1-Flash-1214-2x-DGX-Sparks) v1.6.1 and its engine,
-[ashhart/TensorFold](https://github.com/ashhart/TensorFold) at `83b5b7f1`. This repository holds what we put on top: forty-seven engine patches, two recipe
+[ashhart/TensorFold](https://github.com/ashhart/TensorFold) at `83b5b7f1`. This repository holds what we put on top: forty-eight engine patches, two recipe
 settings, a service that lends a third machine's memory, the tests, and every result including what did not work. It holds no weights and no compiled
 code.
 
@@ -48,20 +48,20 @@ other builds' figures.
 
 ## SparkModelBench
 
-One configuration fixed beforehand, one run, two Sparks and nothing else ([Enntity/sparkmodelbench](https://github.com/Enntity/sparkmodelbench), protocol 4, low effort). Not run yet on this build:
+One configuration fixed beforehand, one run, two Sparks and nothing else ([Enntity/sparkmodelbench](https://github.com/Enntity/sparkmodelbench), protocol 4, low effort). Commit `561f7a6b62` of this repository:
 
 | | |
 |---|---:|
-| SparkIndex | not run yet |
-| Quality tasks, of 12 | not run yet |
-| Two-hop needles, of 24 | not run yet |
-| Prompt NLL, short / 32K (their reference 1.2955 / 0.5542) | not run yet |
-| Cold reading, 8K / 32K / 64K / 128K / 256K, tok/s | not run yet |
-| Writing: code / prose / structured, tok/s | not run yet |
-| Four prompts a second apart, all done after | not run yet |
-| 1 / 2 / 4 / 8 requests at once, together, tok/s | not run yet |
+| SparkIndex | **74.9**, by their scoring program; not yet on their board |
+| Quality tasks, of 12 | 11 |
+| Two-hop needles, of 24 | 24 |
+| Prompt NLL, short / 32K (their reference 1.2955 / 0.5542) | 1.3162 / 0.5610 |
+| Cold reading, 8K / 32K / 64K / 128K / 256K, tok/s | 3,553 / 4,741 / 4,957 / 4,987 / 4,887 |
+| Writing: code / prose / structured, tok/s | 94.2 / 61.2 / 129.4 |
+| Four prompts a second apart, all done after | 32.3 s |
+| 1 / 2 / 4 / 8 requests at once, together, tok/s | 69.0 / 100.8 / 133.3 / 172.9 |
 
-Known before the scored run: the whole suite on our build of December 23, and two of its lanes, c4 and concurrency, on this build: test start E8 (four slots): c4 31.7 s, concurrency 69 / 102 / 137 / 132 tok/s at 1 / 2 / 4 / 8; test start S8 (eight slots): c4 31.2 s, concurrency 76 / 96 / 140 / 172 tok/s at 1 / 2 / 4 / 8. These two lanes were reported, not judged: no setting was chosen by them. Four or eight slots was decided by tests of our own; the gain with eight chats by one with eight long chats on public law texts, a rule set before the eight-slot start had given any figure. It will run with [`config/local.sh.benchmark`](config/local.sh.benchmark) on top of the settings below: two switches that let the server answer prompt log-probabilities and
+Known before the scored run: the whole suite on our build of December 23, and two of its lanes, c4 and concurrency, on this build without patch 0248: test start E8 (four slots): c4 31.7 s, concurrency 69 / 102 / 137 / 132 tok/s at 1 / 2 / 4 / 8; test start S8 (eight slots): c4 31.2 s, concurrency 76 / 96 / 140 / 172 tok/s at 1 / 2 / 4 / 8. These two lanes were reported, not judged: no setting was chosen by them. Four or eight slots was decided by tests of our own; the gain with eight chats by one with eight long chats on public law texts, a rule set before the eight-slot start had given any figure. A check that every feature answers ran on the same server directly before the scored run, the benchmark's prompt-scoring texts once included; nothing was changed after it. An earlier check, on an earlier start, had failed: the server refused cache_salt. Patch 0248 mends that, and the whole check was made again. The prompt-scoring texts had been scored on that earlier start too, and the 32K one also on test starts before it, as one of six texts by which reading in 8 bits was judged. The machine that sent the requests was doing other work at the same time, at low priority: load 8 to 26, 15 in the middle, on 48 processor threads, over the seven measured lanes; the capability probes after them are not in this figure. The Sparks served nothing else. Failed tasks: statement-redact (model exhausted output token cap). The short texts' loss is 0.0207 above their reference, past their tolerance of 0.015, so their table marks the entry yellow. It ran with [`config/local.sh.benchmark`](config/local.sh.benchmark) on top of the settings below: two switches that let the server answer prompt log-probabilities and
 `cache_salt`, and kept conversations in memory only. Prompt NLL covers how a prompt is read; it says nothing about the experts left out while writing.
 
 ## What it costs in accuracy
