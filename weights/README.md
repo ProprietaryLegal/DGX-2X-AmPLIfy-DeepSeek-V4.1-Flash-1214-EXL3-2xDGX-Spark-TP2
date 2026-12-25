@@ -10,6 +10,8 @@ None are stored here. Three downloads, 204 GB together with the Engram tables' o
 
 Nothing is converted: the six tensors are copied byte for byte.
 
+`scripts/download.sh` does all of this and compares every file with [`sums/`](sums/): the publishers' SHA-256, and for the last step ours. By hand:
+
 ```bash
 D=~/models/hf/DeepSeek-V4.1-Flash-1214-EXL3-plusten-2.8bpw; M=~/mia-two-files; X=~/engram-extra; mkdir -p $X
 hf download Plus-Ten/DeepSeek-V4.1-Flash-1214-EXL3-2.8bpw --revision 3953ff76ef9b44de9ec3006c05ede2810848dfc4 --local-dir $D \

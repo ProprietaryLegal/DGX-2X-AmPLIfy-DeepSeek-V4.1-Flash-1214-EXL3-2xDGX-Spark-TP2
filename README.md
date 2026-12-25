@@ -141,19 +141,39 @@ Every test, with its verdict: **[RESULTS.md](RESULTS.md)** (December 23), **[RES
 
 ## Building and running
 
-You need a working two-Spark setup of MiaAI-Lab's recipe; its README explains the hardware, the cable, the weights and the start.
+You need two DGX Sparks (128 GB each) joined by one QSFP cable, with IPv4 addresses on both ends of it, and on both of them DGX OS with driver 580 or newer, Docker with NVIDIA's
+container toolkit, and your user in the `docker` group. The first Spark logs in to the second without a password (`ssh-copy-id user@<second Spark>`). Free drive space: about 800 GB on
+the first Spark and 460 GB on the second (`--no-prepared`: 107 GB less on each). On the first Spark:
 
 ```bash
-git clone https://github.com/MiaAI-Lab/DeepSeek-V4.1-Flash-1214-2x-DGX-Sparks recipe && cd recipe
-git checkout 1035d447                                             # v1.6.1
-git am <this repository>/patches/recipe/*.patch                   # #317, #316, #318, EXTRA_ENV, ENGRAM_REMOTE
-cp <this repository>/patches/engine/*.patch zig/patches-upstream/ # 0201 to 0263, applied after the recipe's own
-# the weights: <this repository>/weights/README.md
-cat <this repository>/config/local.sh.example >> scripts/local.sh # then look it over
-scripts/prepare.sh && ./start.sh                                  # builds the image and the kernels; the first start writes new prepared weights
+git clone https://github.com/ProprietaryLegal/DGX-2X-AmPLIfy-DeepSeek-V4.1-Flash-1214-EXL3-2xDGX-Spark-TP2 megaspeed && cd megaspeed
+scripts/all.sh user@<second Spark>
 ```
 
-- The first start of v1.6.1 writes prepared weights once: about 100 GiB on each Spark. Check the space first. Ours ran without them (`TF_DSV41_PREPARED_WRITE=0` in `EXTRA_ENV`), so its starts take
+That is everything: it ends with a running server at `http://<first Spark>:8888/v1`. It stops at the first thing that is missing and says what to do; run it again and it goes on from there. The same, step by step:
+
+```bash
+scripts/fetch.sh                          # the recipe at its pinned commit, with both patch sets, into recipe/
+scripts/configure.sh user@<second Spark>  # writes recipe/scripts/local.sh from config/local.sh.example; look it over
+scripts/check.sh                          # what is missing on either Spark; changes nothing
+scripts/download.sh                       # 419 GB, every file compared with weights/sums/
+scripts/build.sh                          # the recipe's prepare.sh: image from source, weights and tables to both Sparks, kernels
+scripts/start.sh                          # the recipe's start.sh; "scripts/start.sh restart" after a change of settings
+scripts/smoke.sh                          # asks the server one sum
+scripts/stop.sh
+```
+
+`--dry-run` after fetch, configure, download, build, start, smoke or stop prints what it would do; `--help` says what each one is for.
+
+- **Run on two real Sparks** (driver 580.178.04, the only one we ran): fetch, configure, check, and the smoke test against our running server, which these scripts did not start. **Not run there yet:** the
+  download, the image build on a Spark, and start and stop by these scripts.
+- **The build makes the second Spark's weights folder (`WORKER_MODEL_DIR`) an exact copy of the first's**: the recipe copies with `rsync --delete`. `scripts/build.sh` stops before that if the folder
+  holds other files or is the first Spark's own folder over a shared drive; the recipe's `prepare.sh`, started by hand, does not.
+- Nothing asks for a key: port 8888 is open to your network. `API_KEY=1` in `recipe/scripts/local.sh` makes one.
+- If `check.sh` does not find the cable, name the second Spark's address on it: `scripts/configure.sh user@<second Spark> --cable <address>`. The recipe's README explains the link.
+- After the build DeepSeek's two table files (203 GB, `~/.cache/huggingface/hub/models--deepseek-ai--DeepSeek-V4.1-Flash-1214` on the first Spark) are not read any more and can be deleted.
+- `tests/check_patches.sh` applies all patches to the engine and compares the source tree; `tests/test_probe.sh` tests the check, `tests/test_copy_target.sh` the refusal above. None needs a Spark.
+- The first start of v1.6.1 writes prepared weights once: about 100 GiB on each Spark. Check the space first. Ours ran without them (`configure.sh --no-prepared`, which puts `TF_DSV41_PREPARED_WRITE=0` in `EXTRA_ENV`), so its starts take
   about 7 minutes instead of 2; nothing else changes.
 - CHECKED: all 199 engine patches apply in name order with `git apply`, the way the recipe's Dockerfile applies them, and give the tree our programs were built from, but for addresses, machine
   names and three remarks in tests, comments and labels, and one test that held the times of our own requests.
@@ -167,7 +187,7 @@ scripts/prepare.sh && ./start.sh                                  # builds the i
 - For SparkModelBench add the lines of `config/local.sh.benchmark` for that one start and take them out again.
 - If upstream has merged one of the pull requests above by the time you read this, leave that patch out.
 
-**Switching a part off:** every part is one name in `scripts/local.sh`; take it out and restart. No stored data changes its form. With all of ours out, the
+**Switching a part off:** every part is one name in `recipe/scripts/local.sh`; take it out and restart. No stored data changes its form. With all of ours out, the
 engine does what the recipe's does.
 
 ## How exactness was tested
@@ -202,6 +222,7 @@ serves.
 | [`config/local.sh.example`](config/local.sh.example) | the settings of this build, two Sparks alone |
 | [`config/local.sh.benchmark`](config/local.sh.benchmark) | three more lines, only for a benchmark start |
 | [`memory-service/`](memory-service/README.md) | the Engram tables in a third machine's memory |
+| [`scripts/`](scripts/) | from a fresh clone to a running server, one script a step |
 | [`tools/`](tools/README.md) | benches and checks |
 | [`RESULTS.md`](RESULTS.md), [`RESULTS-2026-12-24.md`](RESULTS-2026-12-24.md), [`RESULTS-2026-12-24-evening.md`](RESULTS-2026-12-24-evening.md) | every test, wins and losses |
 

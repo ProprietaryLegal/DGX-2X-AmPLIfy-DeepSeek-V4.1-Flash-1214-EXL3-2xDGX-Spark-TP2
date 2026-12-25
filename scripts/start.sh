@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Starts the server on both Sparks by the recipe's own start.sh, waits until it answers and asks it one question.
+# Usage: scripts/start.sh [restart] [--dry-run]
+set -euo pipefail
+# shellcheck source=scripts/lib.sh
+source "$(dirname "$(readlink -f "$0")")/lib.sh"
+words=()
+if [[ ${1:-} == restart ]]; then words=(restart); shift; fi
+only_dry_run "$@"
+load_settings
+if (( ! DRY )); then
+  [[ -f $PREPARED_MARKER ]] || die "nothing is built yet: run scripts/build.sh first."
+fi
+log "$SERVED_NAME from $MODEL_DIR, $PARALLEL at once, port $PORT, with $WORKER"
+run in_recipe env PATH="$ROOT/.venv/bin:$PATH" ./start.sh "${words[@]}"
