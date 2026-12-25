@@ -167,10 +167,10 @@ scripts/stop.sh
 
 - **Run on two real Sparks** (driver 580.178.04, the only one we ran): fetch, configure, check, and the smoke test against our running server, which these scripts did not start. **Not run there yet:** the
   download, the image build on a Spark, and start and stop by these scripts.
-- **The build makes the second Spark's weights folder (`WORKER_MODEL_DIR`) an exact copy of the first's**: the recipe copies with `rsync --delete`. `scripts/build.sh` stops before that if the folder
+- **The build makes the second Spark's weights folder (`WORKER_MODEL_DIR`) an exact copy of the first's**: the recipe copies with `rsync --delete`. `scripts/build.sh`, and `scripts/start.sh` after a changed setting, stop before that if the folder
   holds other files or is the first Spark's own folder over a shared drive; the recipe's `prepare.sh`, started by hand, does not.
 - Nothing asks for a key: port 8888 is open to your network. `API_KEY=1` in `recipe/scripts/local.sh` makes one.
-- If `check.sh` does not find the cable, name the second Spark's address on it: `scripts/configure.sh user@<second Spark> --cable <address>`. The recipe's README explains the link.
+- If `check.sh` does not find the cable, add the line `FABRIC_PEER=<the second Spark's address on it>` to `recipe/scripts/local.sh`. The recipe's README explains the link.
 - After the build DeepSeek's two table files (203 GB, `~/.cache/huggingface/hub/models--deepseek-ai--DeepSeek-V4.1-Flash-1214` on the first Spark) are not read any more and can be deleted.
 - `tests/check_patches.sh` applies all patches to the engine and compares the source tree; `tests/test_probe.sh` tests the check, `tests/test_copy_target.sh` the refusal above. None needs a Spark.
 - The first start of v1.6.1 writes prepared weights once: about 100 GiB on each Spark. Check the space first. Ours ran without them (`configure.sh --no-prepared`, which puts `TF_DSV41_PREPARED_WRITE=0` in `EXTRA_ENV`), so its starts take
@@ -182,7 +182,7 @@ scripts/stop.sh
   fatbin. They were then copied over the two of the image that the recipe's v1.5.2 builds on a Spark; nothing else in it was changed. sha256:
   `tensorfold-dsv41` `df0d77ac9ff6fd3dcc99522a4a42a7d4d3b021439da96e4413ffc0ca229e3c10`,
   `tf-dsv41` `58cd1f117596397197944ec896ccc10ffe535bc0ef685a026e9c857f1fca8af1`.
-  A build by `scripts/prepare.sh` uses the same sources and the CPU of the Spark; its checksums will differ.
+  A build by `scripts/build.sh` uses the same sources and the CPU of the Spark; its checksums will differ.
 - The last column of the speed table and the SparkModelBench run were measured with exactly these two programs. The figures of the parts come from the programs on the way to it.
 - For SparkModelBench add the lines of `config/local.sh.benchmark` for that one start and take them out again.
 - If upstream has merged one of the pull requests above by the time you read this, leave that patch out.

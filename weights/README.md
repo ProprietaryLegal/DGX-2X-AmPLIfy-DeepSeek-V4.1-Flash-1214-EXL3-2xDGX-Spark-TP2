@@ -17,9 +17,9 @@ The same folder by hand, from the publishers:
 ```bash
 D=~/models/hf/DeepSeek-V4.1-Flash-1214-EXL3-plusten-2.8bpw; M=~/mia-two-files; X=~/engram-extra; mkdir -p $X
 hf download Plus-Ten/DeepSeek-V4.1-Flash-1214-EXL3-2.8bpw --revision 3953ff76ef9b44de9ec3006c05ede2810848dfc4 --local-dir $D \
-  --include 'model*' config.json 'tokenizer*' chat_template.jinja LICENSE README.md SHA256SUMS
+  --include 'model*' --include config.json --include 'tokenizer*' --include chat_template.jinja --include LICENSE --include README.md --include SHA256SUMS
 hf download Mia-AiLab/DeepSeek-V4.1-Flash-1214-EXL3-v3-2.9bpw --revision d6b31baf100cc5952ca854a1111f7bbf0bf7545f --local-dir $M \
-  --include model.safetensors.index.json model-00001-of-00041.safetensors model-00014-of-00041.safetensors
+  --include model.safetensors.index.json --include model-00001-of-00041.safetensors --include model-00014-of-00041.safetensors
 (cd $D && grep -E '  (model|config.json|tokenizer|chat_template)' SHA256SUMS | sha256sum -c --quiet)   # before the index is replaced
 python3 weights/engram_from_mia.py $M $D/model.safetensors.index.json $X && mv $X/* $D/
 ```

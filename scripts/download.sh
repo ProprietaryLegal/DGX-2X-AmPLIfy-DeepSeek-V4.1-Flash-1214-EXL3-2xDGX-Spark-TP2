@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Downloads the weights and the Engram tables at their pinned revisions (407 GB) and compares every file with the checksums in
-# weights/sums/. Stopped halfway, it goes on where it was.
+# weights/sums/. Stopped halfway, it goes on where it was, inside a file too.
 # Usage: scripts/download.sh [--dry-run]
 set -euo pipefail
 # shellcheck source=scripts/lib.sh
@@ -23,6 +23,20 @@ compare() {
     die "a file in $2 is not the published one (named above): delete that file and run this again."
 }
 
+# get <repository> <revision> <folder> <file...>: with curl, which goes on where a broken-off file stopped; hf would start it again
+get() {
+  local from="https://huggingface.co/$1/resolve/$2" to=$3 f
+  shift 3
+  mkdir -p "$to"
+  for f in "$@"; do
+    [[ ! -e $to/$f ]] || continue
+    log "$f"
+    curl -fL --connect-timeout 60 --speed-limit 1000 --speed-time 120 -C - -o "$to/$f.part" "$from/$f" ||
+      die "$f did not come through (curl's reason is above): run this again, it goes on where it stopped."
+    mv "$to/$f.part" "$to/$f"
+  done
+}
+
 if [[ ! -x $HF ]]; then
   if (( ! DRY )); then
     python3 -c 'import ensurepip' 2>/dev/null || die "Python's venv is missing: sudo apt install python3-venv"
@@ -41,7 +55,7 @@ else
   fi
   mapfile -t files < <(names pack)
   log "The weights: ${#files[@]} files, 203.8 GB, from our Hugging Face repository to $MODEL_DIR"
-  run "$HF" download ProprietaryLegal/DGX-2X-AmPLIfy-DeepSeek-V4.1-Flash-1214-EXL3-2xDGX-Spark-TP2 "${files[@]}" --revision e751ff56179ad611d26e9e248b50361c697474ca --local-dir "$MODEL_DIR"
+  run get ProprietaryLegal/DGX-2X-AmPLIfy-DeepSeek-V4.1-Flash-1214-EXL3-2xDGX-Spark-TP2 e751ff56179ad611d26e9e248b50361c697474ca "$MODEL_DIR" "${files[@]}"
   run compare pack "$MODEL_DIR"
   if (( DRY )); then echo "would write $MODEL_DIR/.checked"; else echo "$mine" > "$MODEL_DIR/.checked"; fi
 fi
@@ -57,7 +71,8 @@ if (( packed )); then
 else
   mapfile -t files < <(names engram)
   log "The Engram tables: ${#files[@]} files, 203.1 GB, from $ENGRAM_ID to $HF_CACHE/hub"
-  run "$HF" download "$ENGRAM_ID" "${files[@]}" --revision "$ENGRAM_REVISION" --cache-dir "$HF_CACHE/hub"
-  run compare engram "$(engram_cache_dir)/snapshots/$ENGRAM_REVISION"
+  tables=$(engram_cache_dir)/snapshots/$ENGRAM_REVISION
+  run get "$ENGRAM_ID" "$ENGRAM_REVISION" "$tables" "${files[@]}"
+  run compare engram "$tables"
 fi
 (( DRY )) || log "Everything is downloaded and compared"

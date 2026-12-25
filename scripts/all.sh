@@ -17,7 +17,7 @@ if [[ -e $SETTINGS ]]; then
   # shellcheck disable=SC1090
   has=$(set +u; source "$SETTINGS"; echo "$WORKER")
   [[ $has == "$1" ]] || die "$SETTINGS names $has as the second Spark, not $1: edit it, or delete it to have it written again."
-  log "Keeping the settings in $SETTINGS"
+  log "Keeping the settings in $SETTINGS${2:+; ${*:2} is not read again: to change them edit that file, or delete it and run this again}"
 else
   "$S/configure.sh" "$@"
 fi

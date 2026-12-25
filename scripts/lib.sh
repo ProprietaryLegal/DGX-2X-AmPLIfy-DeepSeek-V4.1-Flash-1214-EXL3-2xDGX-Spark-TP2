@@ -13,6 +13,7 @@ BASE_IMAGE_PINNED=nvcr.io/nvidia/pytorch@sha256:2140e699b3beaf7f96a0081fd9c9406b
 
 log() { printf '[%s] %s\n' "$(basename "$0")" "$*"; }
 die() { printf '[%s] ERROR: %s\n' "$(basename "$0")" "$*" >&2; exit 1; }
+[[ $ROOT != *[[:space:]]* ]] || die "the recipe's Docker commands need a path without spaces: move this folder ($ROOT) and start again."
 usage() { awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "$0"; }
 
 DRY=0
@@ -54,7 +55,8 @@ load_settings() {
 }
 
 # safe_copy_target: the recipe copies the weights with "rsync --delete", which makes the second Spark's folder an exact copy of the first's
-# and deletes anything else in it. Stops if that folder is the first Spark's own (a shared drive) or holds other files.
+# and deletes anything else in it. build.sh, and start.sh after a changed setting, ask this first: it stops if that folder is the first
+# Spark's own (a shared drive) or holds other files.
 safe_copy_target() {
   local mark seen extra
   seen=$(worker 1 "if test -d '$WORKER_MODEL_DIR'; then echo there; else echo none; fi") || die "cannot log in to $WORKER without a password: run ssh-copy-id $WORKER, then this again."

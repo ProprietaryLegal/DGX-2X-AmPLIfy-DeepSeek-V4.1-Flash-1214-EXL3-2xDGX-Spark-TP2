@@ -11,6 +11,8 @@ load_settings
 export PATH=$ROOT/.venv/bin:$PATH # the recipe calls hf
 if (( ! DRY )); then
   [[ -f $PREPARED_MARKER ]] || die "nothing is built yet: run scripts/build.sh first."
+  # after a changed setting the recipe prepares again, and that copies the weights with --delete
+  [[ ${PREPARE:-auto} != 1 && $(prepared_state) == "$(< "$PREPARED_MARKER")" ]] || safe_copy_target
 fi
 log "$SERVED_NAME from $MODEL_DIR, $PARALLEL at once, port $PORT, with $WORKER"
 in_recipe ./start.sh "${words[@]}"

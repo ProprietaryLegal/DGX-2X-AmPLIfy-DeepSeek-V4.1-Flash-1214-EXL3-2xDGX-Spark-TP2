@@ -3,6 +3,7 @@
 set -euo pipefail
 # shellcheck source=scripts/lib.sh
 source "$(dirname "$(readlink -f "$0")")/../scripts/lib.sh"
+command -v rsync >/dev/null || die "rsync is missing: sudo apt install rsync"
 t=$(mktemp -d)
 trap 'rm -rf "$t"' EXIT
 mkdir -p "$t/bin" "$t/first" "$t/copy" "$t/other" "$t/half"
