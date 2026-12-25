@@ -8,8 +8,9 @@ words=()
 if [[ ${1:-} == restart ]]; then words=(restart); shift; fi
 only_dry_run "$@"
 load_settings
+export PATH=$ROOT/.venv/bin:$PATH # the recipe calls hf
 if (( ! DRY )); then
   [[ -f $PREPARED_MARKER ]] || die "nothing is built yet: run scripts/build.sh first."
 fi
 log "$SERVED_NAME from $MODEL_DIR, $PARALLEL at once, port $PORT, with $WORKER"
-run in_recipe env PATH="$ROOT/.venv/bin:$PATH" ./start.sh "${words[@]}"
+in_recipe ./start.sh "${words[@]}"

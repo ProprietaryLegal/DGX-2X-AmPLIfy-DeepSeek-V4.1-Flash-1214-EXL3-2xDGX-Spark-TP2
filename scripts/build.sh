@@ -9,7 +9,8 @@ set -euo pipefail
 source "$(dirname "$(readlink -f "$0")")/lib.sh"
 only_dry_run "$@"
 load_settings
+export PATH=$ROOT/.venv/bin:$PATH # the recipe calls hf
 (( DRY )) || [[ -f $MODEL_DIR/.checked ]] || die "the weights are not in $MODEL_DIR yet: run scripts/download.sh first."
 (( DRY )) || safe_copy_target
 log "Image $IMAGE from $BASE_IMAGE and TensorFold ${TF_REF:0:8}; weights to $WORKER:$WORKER_MODEL_DIR"
-run in_recipe env PATH="$ROOT/.venv/bin:$PATH" ./scripts/prepare.sh
+in_recipe ./scripts/prepare.sh

@@ -20,7 +20,10 @@ DRY=0
 run() {
   if (( DRY )); then printf 'would run:'; printf ' %q' "$@"; echo; else "$@"; fi
 }
-in_recipe() { (cd "$RECIPE" && "$@"); }
+# in_recipe <command...>: the same inside recipe/
+in_recipe() {
+  if (( DRY )); then printf 'would run in %q:' "$RECIPE"; printf ' %q' "$@"; echo; else (cd "$RECIPE" && "$@"); fi
+}
 
 # only_dry_run "$@": for the scripts that take no other argument
 only_dry_run() {

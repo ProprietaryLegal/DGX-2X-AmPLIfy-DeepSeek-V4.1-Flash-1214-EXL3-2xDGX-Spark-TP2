@@ -26,5 +26,5 @@ says "a finished copy" "$t/copy" ""
 says "a copy that was stopped" "$t/half" ""
 says "the first Spark's own folder" "$t/shared" "own $t/first (a shared drive)"
 says "a folder with other files" "$t/other" "would delete them: thesis.txt"
-[[ -f $t/other/thesis.txt && $(ls -A "$t/first") == $'a\nb' ]] && echo "ok   nothing was changed" || { echo "FAIL something was changed"; failed=1; }
+if [[ -f $t/other/thesis.txt && $(ls -A "$t/first") == $'a\nb' ]]; then echo "ok   nothing was changed"; else echo "FAIL something was changed"; failed=1; fi
 exit $failed

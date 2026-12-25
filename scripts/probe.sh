@@ -83,7 +83,9 @@ while (( $# )); do
   add $(( $1 - got )) "$2"
   shift 2
 done
+folders="MODEL_DIR, HF_CACHE, CACHE_ROOT"
+[[ $role == first ]] || folders="WORKER_MODEL_DIR, WORKER_ENGRAM_DIR, WORKER_PREPARED_DIR"
 for m in "${!need[@]}"; do
-  (( need[$m] <= room[$m] )) || miss "$(gib "${need[$m]}") GiB are still to be written on the drive at $m, and only $(gib "${room[$m]}") GiB are free there: free $(gib $(( need[$m] - room[$m] ))) GiB or more, or move the folders in recipe/scripts/local.sh (MODEL_DIR, HF_CACHE, CACHE_ROOT)."
+  (( need[$m] <= room[$m] )) || miss "$(gib "${need[$m]}") GiB are still to be written on the drive at $m, and only $(gib "${room[$m]}") GiB are free there: free $(gib $(( need[$m] - room[$m] ))) GiB or more, or move the folders in recipe/scripts/local.sh ($folders)."
 done
 finish

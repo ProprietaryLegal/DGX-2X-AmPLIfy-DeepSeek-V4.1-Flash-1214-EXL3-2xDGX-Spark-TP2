@@ -26,5 +26,5 @@ python3 weights/engram_from_mia.py $M $D/model.safetensors.index.json $X && mv $
   `4eca8b88b6f11f27f9719fbf24f0f74e047c6532e0c0162fb13c30b04f9b6187`, `model.safetensors.index.json` `7e3986c4b0f072ae4d12d7d225f1db30f0a430c20177852679faa3d0a53df75e`.
   CHECKED: this script, run on the two packs, gives exactly these.
 - Do not download the pack's `inference/` folder into `$D`: the recipe's picture reader would take that code instead of its own. Its `ablit/` folder (an uncensored variant) is not used.
-- The second Spark needs the same folder, as a copy or over NFS; the engine reads it at the start only.
+- The second Spark needs the same folder, as a copy or over NFS; the engine reads it at the start only. `scripts/build.sh` makes the copy and stops at a shared folder.
 - Engine patches 0257 and 0258 are for this pack. Without 0258 the greeting guard refuses it; without 0257 its 4-bit products are read in 16-bit arithmetic, which is slower.

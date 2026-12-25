@@ -7,4 +7,4 @@ source "$(dirname "$(readlink -f "$0")")/lib.sh"
 only_dry_run "$@"
 load_settings
 log "$CONTAINER_NAME here and on $WORKER"
-run in_recipe ./stop.sh
+in_recipe ./stop.sh
