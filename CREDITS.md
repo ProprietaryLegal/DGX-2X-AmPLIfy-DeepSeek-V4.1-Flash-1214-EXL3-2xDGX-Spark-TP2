@@ -27,4 +27,4 @@ This build is a small layer on other people's work.
 - **[turboderp](https://github.com/turboderp-org)**: ExLlamaV3, the EXL3 format and the `mul1` codebook.
 - **[DeepSeek](https://huggingface.co/deepseek-ai)**: the model, its drafter and the Engram tables (MIT).
 
-Written with Claude (Anthropic) as a coding agent; measured and tested on our own machines.
+Measured and tested on our own machines.
