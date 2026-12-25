@@ -15,4 +15,6 @@ if (( ! DRY )); then
   [[ ${PREPARE:-auto} != 1 && $(prepared_state) == "$(< "$PREPARED_MARKER")" ]] || safe_copy_target
 fi
 log "$SERVED_NAME from $MODEL_DIR, $PARALLEL at once, port $PORT, with $WORKER"
+[[ ${GRAPH_FLOOR_GIB:-} != 3.0 ]] || log "the warning that GRAPH_FLOOR_GIB=3.0 is below the derived floor is expected: this build sets it so (scripts/local.sh of the recipe)."
 in_recipe ./start.sh "${words[@]}"
+log "the recipe's ./start.sh and ./stop.sh are scripts/start.sh and scripts/stop.sh here."

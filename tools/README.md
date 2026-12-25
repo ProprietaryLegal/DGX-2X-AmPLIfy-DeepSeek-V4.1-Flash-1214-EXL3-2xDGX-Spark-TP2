@@ -1,10 +1,9 @@
 # Benches and checks
 
 Python 3, standard library only (`picturechat.py` needs Pillow). They talk to the server's HTTP port (`--url`, default `http://127.0.0.1:8888`), refuse to run while it has another
-request, and store counts, times and hashes, never text. The text they read is public law: unpack it once.
+request, and store counts, times and hashes, never text. The text they read is public law, United States Code, title 28 (govinfo.gov), as plain text in `uscode-2023-title28.txt.gz`; to read another one, name it in `BENCH_TEXT`.
 
 ```bash
-gunzip -k uscode-2023-title28.txt.gz      # United States Code, title 28 (govinfo.gov), as plain text; or point BENCH_TEXT at it
 python3 sparkbench.py run --out before.json --label before --cells w1,w2,w4,r45,r100,turn,edit,mix
 python3 sparkbench.py compare before.json after.json
 ```

@@ -10,18 +10,26 @@ and piece. Texts: US Code, title 28 (public), each with a first line used nowher
 times only; no text, no tokens. A read's lines are found by its token count and by its token hash, which both boots must share.
 compare: exit 0 SAME (every line equal), 3 DIFFERENT (the first piece and layer that differ); 2, or any other code, INCONCLUSIVE (a line, a rank or a text
 is missing, or a file could not be read)."""
-import argparse, json, os, sys, time, urllib.request
+import argparse, gzip, json, os, sys, time, urllib.error, urllib.request
 
-TEXT = os.environ.get("BENCH_TEXT") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "uscode-2023-title28.txt")  # gunzip -k uscode-2023-title28.txt.gz
+TEXT = os.environ.get("BENCH_TEXT") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "uscode-2023-title28.txt.gz")
 ENCODER = range(20)   # layers 0-19 run over every token of a prompt but its last (GpuTarget.piece, `last = ids.len - 1`), in pieces; then the
 DECODER = range(20, 40)   # later layers run once over its last rows, phase "replay"; the last token itself is a writing round and is not compared
 OPEN = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 
+def whole_text():
+    with (gzip.open if TEXT.endswith(".gz") else open)(TEXT, "rt", encoding="utf-8") as f:
+        return f.read()
+
+
 def busy(url):
     get = lambda x: OPEN.open(x, timeout=10).read().decode()
     names = ("tensorfold:requests_running ", "tensorfold:requests_waiting ")
-    m = [float(l.split()[1]) for l in get(url + "/metrics").splitlines() if l.startswith(names)]
+    try:
+        m = [float(l.split()[1]) for l in get(url + "/metrics").splitlines() if l.startswith(names)]
+    except urllib.error.URLError as e:
+        raise SystemExit(f"no server answers at {url}: {e.reason}")
     if len(m) != 2:
         raise SystemExit("the server's counters are missing")
     return sum(m)
@@ -31,7 +39,7 @@ def send(url, size):
     if busy(url):
         raise SystemExit("the server is busy: nothing sent")
     at = 1_700_000 + size   # any fixed place; the first line alone keeps the read cold
-    text = f"Layer check, reading text of {size} tokens.\n" + open(TEXT, encoding="utf-8").read()[at:at + 4 * size]
+    text = f"Layer check, reading text of {size} tokens.\n" + whole_text()[at:at + 4 * size]
     body = {"model": "DeepSeek-V4.1-Flash-1214", "max_tokens": 1, "temperature": 0, "seed": 1, "chat_template_kwargs": {"enable_thinking": False},
             "messages": [{"role": "user", "content": text + "\n\nName the subject of this text."}]}
     r = urllib.request.Request(url + "/v1/chat/completions", json.dumps(body).encode(), {"content-type": "application/json"})

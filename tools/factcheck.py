@@ -15,10 +15,10 @@ Stored: counts, times, right or wrong for each question. No answer text and no t
 compare looks only at questions the unchanged server answered the same way twice; NEW is BROKEN when it loses so many more of these than it gains that
 chance gives this less than once in 100 (one-sided sign test: 7 lost and 0 gained, or 10 and 1). It shows a clear break only: "no clear break" is not a proof of equal
 quality. Exit 0 no clear break, 3 BROKEN, 2 INCONCLUSIVE (also: a server busy or a request failed in `run`)."""
-import argparse, json, math, os, re, sys, time, urllib.request
+import argparse, functools, gzip, json, math, os, re, sys, time, urllib.error, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
-TEXT = os.environ.get("BENCH_TEXT") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "uscode-2023-title28.txt")  # gunzip -k uscode-2023-title28.txt.gz
+TEXT = os.environ.get("BENCH_TEXT") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "uscode-2023-title28.txt.gz")
 PLACES = [(2_300_000, 45_000), (0, 100_000), (3_800_000, 45_000), (2_500_000, 100_000)]   # first character, tokens (4 characters each)
 OPEN = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 HEAD = re.compile(r"^§(\d+[a-z]?)\. (.+)$", re.M)
@@ -71,8 +71,17 @@ def right(answer, want):
     return [int(x) for x in re.findall(r"\d+", re.sub(r"(?<=\d),(?=\d{3}\b)", "", answer or ""))] == want
 
 
+@functools.cache
+def whole_text():
+    with (gzip.open if TEXT.endswith(".gz") else open)(TEXT, "rt", encoding="utf-8") as f:
+        return f.read()
+
+
 def running(url):
-    t = OPEN.open(url + "/metrics", timeout=10).read().decode()
+    try:
+        t = OPEN.open(url + "/metrics", timeout=10).read().decode()
+    except urllib.error.URLError as e:
+        raise SystemExit(f"no server answers at {url}: {e.reason}")
     return sum(int(float(re.search(rf"^tensorfold:{k} (\S+)", t, re.M).group(1))) for k in ("requests_running", "requests_waiting"))
 
 
@@ -87,7 +96,7 @@ def ask(url, *turns):
 def run(url, label):
     if running(url):
         raise ValueError("the server is busy; nothing sent")
-    whole, out, t0 = open(TEXT, encoding="utf-8").read(), [], time.time()
+    whole, out, t0 = whole_text(), [], time.time()
     for i, (start, tokens) in enumerate(PLACES):
         text = whole[start:start + 4 * tokens]
         head = f"Fact check {time.time_ns()}, text {i + 1} of {len(PLACES)}.\n"
@@ -162,7 +171,7 @@ def main():
         print(line)
         return code
     elif a.do == "show":
-        whole = open(TEXT, encoding="utf-8").read()
+        whole = whole_text()
         for i, (start, tokens) in enumerate(PLACES):
             if a.text in (None, i):
                 text = whole[start:start + 4 * tokens]

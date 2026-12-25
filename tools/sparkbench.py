@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""sparkbench.py: reading and writing speed of the two-Spark server at long prompts, alone and side by side. Public text only: US Code title 28 (2023), gunzip -k uscode-2023-title28.txt.gz first.
+"""sparkbench.py: reading and writing speed of the two-Spark server at long prompts, alone and side by side. Public text only: US Code title 28 (2023).
 
   sparkbench.py run --out FILE.json --label L --cells w1,w2 [--url http://127.0.0.1:8888] [--tokens 700]
   sparkbench.py compare BASE.json NEW.json [...]
@@ -19,10 +19,10 @@ exactness is proven on the kernels, and ms a round is compared against the sprea
 A cell runs only while the server has no other request; when another one appears during it, the cell is INCONCLUSIVE and says so.
 Exit 0 done, 3 server busy, 4 a request failed.
 """
-import argparse, json, os, re, statistics, sys, threading, time, urllib.request
+import argparse, functools, gzip, json, os, re, statistics, sys, threading, time, urllib.error, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
-TEXT = os.environ.get("BENCH_TEXT") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "uscode-2023-title28.txt")  # gunzip -k uscode-2023-title28.txt.gz
+TEXT = os.environ.get("BENCH_TEXT") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "uscode-2023-title28.txt.gz")
 CHARS = 4.0  # characters a token in this text, corrected by the server's count in each record
 TASKS = ["Which provisions above fix a time limit for a party to act? Explain each limit, what starts it and what follows if it is missed.",
          "Explain how the courts described above are organized, who appoints whom, and which duties each officer has.",
@@ -30,16 +30,24 @@ TASKS = ["Which provisions above fix a time limit for a party to act? Explain ea
          "Write a memorandum for a trial lawyer on the parts above that matter most to removal, venue and transfer."]
 
 
+@functools.cache
+def whole_text():
+    with (gzip.open if TEXT.endswith(".gz") else open)(TEXT, "rt", encoding="utf-8") as f:
+        return f.read()
+
+
 def text(start, tokens):
-    s = open(TEXT, encoding="utf-8").read()
-    return s[start:start + int(tokens * CHARS)]
+    return whole_text()[start:start + int(tokens * CHARS)]
 
 
 OPEN = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 
 def running(url):
-    t = OPEN.open(url + "/metrics", timeout=10).read().decode()
+    try:
+        t = OPEN.open(url + "/metrics", timeout=10).read().decode()
+    except urllib.error.URLError as e:
+        raise SystemExit(f"no server answers at {url}: {e.reason}")
     g = lambda k: int(float(re.search(rf"^tensorfold:{k} (\S+)", t, re.M).group(1)))
     return g("requests_running") + g("requests_waiting")
 
