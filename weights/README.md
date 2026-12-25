@@ -1,6 +1,8 @@
 # The weights this build serves
 
-None are stored here. Three downloads, 204 GB together with the Engram tables' own 203 GB beside them:
+None are stored here. `scripts/download.sh` takes the finished folder from
+[our Hugging Face repository](https://huggingface.co/ProprietaryLegal/DGX-2X-AmPLIfy-DeepSeek-V4.1-Flash-1214-EXL3-2xDGX-Spark-TP2) (revision `e751ff56179ad611d26e9e248b50361c697474ca`) and compares every file
+with [`sums/pack.sha256`](sums/pack.sha256). It was put together from three downloads, 204 GB together with the Engram tables' own 203 GB beside them:
 
 | What | Where | Revision |
 |---|---|---|
@@ -10,7 +12,7 @@ None are stored here. Three downloads, 204 GB together with the Engram tables' o
 
 Nothing is converted: the six tensors are copied byte for byte.
 
-`scripts/download.sh` does all of this and compares every file with [`sums/`](sums/): the publishers' SHA-256, and for the last step ours. By hand:
+The same folder by hand, from the publishers:
 
 ```bash
 D=~/models/hf/DeepSeek-V4.1-Flash-1214-EXL3-plusten-2.8bpw; M=~/mia-two-files; X=~/engram-extra; mkdir -p $X

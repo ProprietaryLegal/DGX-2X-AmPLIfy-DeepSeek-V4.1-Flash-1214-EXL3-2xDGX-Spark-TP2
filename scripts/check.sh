@@ -28,7 +28,7 @@ whome=$(worker 1 'printf %s "$HOME"') || die "cannot log in to $WORKER without a
 
 # Bytes, from the publishers' file lists; prepared weights 100 GiB as the recipe's first start wrote them; Docker's share is an estimate
 # (NVIDIA's image is 11 GB packed, ours came to 28 GB unpacked, and the first Spark also keeps what the build needed).
-WEIGHTS=203900000000 TWO_FILES=12500000000 SHARDS=203100000000 PACKED=101600000000 PREPARED=107400000000
+WEIGHTS=203900000000 SHARDS=203100000000 PACKED=101600000000 PREPARED=107400000000
 DOCKER_FIRST=60000000000 DOCKER_SECOND=45000000000
 expand() { echo "${1/#\$HOME/$whome}"; }
 w_engram=$(expand "$WORKER_ENGRAM_DIR") w_prepared=$(expand "$WORKER_PREPARED_DIR")
@@ -38,7 +38,6 @@ packed0=0 packed1=0
 packed1=$(worker 1 "if test -s $w_engram/engram-l1-r1of2.bin && test -s $w_engram/engram-l14-r1of2.bin; then echo 1; else echo 0; fi")
 
 here=("$WEIGHTS" "$MODEL_DIR" "$PACKED" "$HEAD_ENGRAM_DIR" "$PREPARED" "$PREPARED_DIR")
-[[ -e $MODEL_DIR/.checked ]] || here+=("$TWO_FILES" "$MODEL_DIR.parts")
 (( packed0 && packed1 )) || here+=("$SHARDS" "$(engram_cache_dir)/snapshots/$ENGRAM_REVISION")
 (( packed1 )) || here+=("$PACKED" "$CACHE_ROOT/engram-r1-stage")
 there=("$WEIGHTS" "$WORKER_MODEL_DIR" "$PACKED" "$w_engram" "$PREPARED" "$w_prepared")

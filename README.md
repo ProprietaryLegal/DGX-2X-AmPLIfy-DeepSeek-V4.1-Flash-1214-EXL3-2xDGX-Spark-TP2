@@ -142,7 +142,7 @@ Every test, with its verdict: **[RESULTS.md](RESULTS.md)** (December 23), **[RES
 ## Building and running
 
 You need two DGX Sparks (128 GB each) joined by one QSFP cable, with IPv4 addresses on both ends of it, and on both of them DGX OS with driver 580 or newer, Docker with NVIDIA's
-container toolkit, and your user in the `docker` group. The first Spark logs in to the second without a password (`ssh-copy-id user@<second Spark>`). Free drive space: about 800 GB on
+container toolkit, and your user in the `docker` group. The first Spark logs in to the second without a password (`ssh-copy-id user@<second Spark>`). Free drive space: about 780 GB on
 the first Spark and 460 GB on the second (`--no-prepared`: 107 GB less on each). On the first Spark:
 
 ```bash
@@ -156,7 +156,7 @@ That is everything: it ends with a running server at `http://<first Spark>:8888/
 scripts/fetch.sh                          # the recipe at its pinned commit, with both patch sets, into recipe/
 scripts/configure.sh user@<second Spark>  # writes recipe/scripts/local.sh from config/local.sh.example; look it over
 scripts/check.sh                          # what is missing on either Spark; changes nothing
-scripts/download.sh                       # 419 GB, every file compared with weights/sums/
+scripts/download.sh                       # 407 GB, every file compared with weights/sums/
 scripts/build.sh                          # the recipe's prepare.sh: image from source, weights and tables to both Sparks, kernels
 scripts/start.sh                          # the recipe's start.sh; "scripts/start.sh restart" after a change of settings
 scripts/smoke.sh                          # asks the server one sum
