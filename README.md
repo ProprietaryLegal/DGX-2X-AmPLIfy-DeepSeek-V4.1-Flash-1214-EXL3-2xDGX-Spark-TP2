@@ -9,7 +9,7 @@ settings, a service that lends a third machine's memory, the tests, and every re
 code.
 
 **Mega Speed Honeypot** (`megaspeed-honeypot` on the benchmark; until today DGX 2X AmPLIfy) is the name of our engine and settings only: the model is DeepSeek-V4.1-Flash-1214, unchanged by us, in
-[Plus-Ten's EXL3 2.8-bit weights](https://huggingface.co/Plus-Ten/DeepSeek-V4.1-Flash-1214-EXL3-2.8bpw) ([how to put them together](weights/README.md)). The form before it, on Mia-AiLab's
+[Plus-Ten's EXL3 2.8-bit weights](https://huggingface.co/Plus-Ten/DeepSeek-V4.1-Flash-1214-EXL3-2.8bpw) ([put together](weights/README.md) with six small tensors of Mia-AiLab's; [the finished folder](https://huggingface.co/ProprietaryLegal/DGX-2X-AmPLIfy-DeepSeek-V4.1-Flash-1214-EXL3-2xDGX-Spark-TP2)). The form before it, on Mia-AiLab's
 2.9-bit weights, is commit `561f7a6b62`.
 
 **This is not the full model, and it is not the recipe's output word for word.** What differs:
