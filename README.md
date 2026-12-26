@@ -217,7 +217,7 @@ serves.
 | | |
 |---|---|
 | [`patches/engine/`](patches/engine/README.md) | 0201 to 0263, with each one's switch and test |
-| [`patches/recipe/`](patches/recipe/) | three upstream pull requests under their author's name, two settings of ours |
+| [`patches/recipe/`](patches/recipe/) | three upstream pull requests under their author's name, two settings of ours, a second model id and a log fix |
 | [`weights/`](weights/README.md) | which weights, how to put them together, one small script; no weights |
 | [`config/local.sh.example`](config/local.sh.example) | the settings of this build, two Sparks alone |
 | [`config/local.sh.benchmark`](config/local.sh.benchmark) | three more lines, only for a benchmark start |
