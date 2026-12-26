@@ -1,0 +1,62 @@
+From 403ae50b0dc5c095deae3295602c0ff6cedabe1f Mon Sep 17 00:00:00 2001
+From: sambouli <330480534+sambouli@users.noreply.github.com>
+Date: Sat, 26 Dec 2026 13:30:30 +0000
+Subject: [PATCH 2/2] fix: say when the Engram shards are already on the drive
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+prepare.sh printed "Downloading Engram shards (… ~203 GB; resumes)" before
+asking hf, whether or not the files were already in the Hugging Face snapshot
+folder; hf then fetched nothing. The message is true only when something is
+missing.
+
+Check the snapshot folder first: if the index, the config and both shards are
+there, say so and skip the download (and the hf check).
+---
+ scripts/prepare.sh | 27 +++++++++++++++++++--------
+ 1 file changed, 19 insertions(+), 8 deletions(-)
+
+diff --git a/scripts/prepare.sh b/scripts/prepare.sh
+index 8751d8d..fe12a5e 100755
+--- a/scripts/prepare.sh
++++ b/scripts/prepare.sh
+@@ -118,16 +118,27 @@ if worker 1 "test -s $WORKER_ENGRAM_DIR/engram-l1-r1of2.bin && test -s $WORKER_E
+ fi
+ 
+ if [[ $have_r0 -eq 0 || $have_r1 -eq 0 ]]; then
+-  command -v hf >/dev/null || die "the Hugging Face CLI ('hf') is not installed: pip install -U huggingface_hub"
+   shards=($ENGRAM_SHARDS)
+-  inc=(--include model.safetensors.index.json --include config.json)
+-  for f in "${shards[@]}"; do inc+=(--include "$f"); done
+-  log "Downloading Engram shards (${ENGRAM_SHARDS// /, }) from $ENGRAM_ID @ ${ENGRAM_REVISION:0:8} (~203 GB; resumes)"
+-  if ! hf download "$ENGRAM_ID" ${ENGRAM_REVISION:+--revision "$ENGRAM_REVISION"} --cache-dir "$HF_CACHE/hub" "${inc[@]}" >/dev/null; then
+-    [[ -n "$ENGRAM_REVISION" ]] || die "$ENGRAM_ID: download failed"
+-    warn "$ENGRAM_ID: could not reach Hugging Face; checking files already here"
+-  fi
++  # The shards are often already on the drive (a previous build, a copy): say so
++  # instead of announcing a 203 GB download that would not fetch anything.
+   ESNAP="$(engram_cache_dir)/snapshots/$(engram_rev)"
++  here=1
++  for f in model.safetensors.index.json config.json "${shards[@]}"; do
++    [[ -s "$ESNAP/$f" ]] || here=0
++  done
++  if [[ $here -eq 1 ]]; then
++    log "Engram shards already here: $ESNAP"
++  else
++    command -v hf >/dev/null || die "the Hugging Face CLI ('hf') is not installed: pip install -U huggingface_hub"
++    inc=(--include model.safetensors.index.json --include config.json)
++    for f in "${shards[@]}"; do inc+=(--include "$f"); done
++    log "Downloading Engram shards (${ENGRAM_SHARDS// /, }) from $ENGRAM_ID @ ${ENGRAM_REVISION:0:8} (~203 GB; resumes)"
++    if ! hf download "$ENGRAM_ID" ${ENGRAM_REVISION:+--revision "$ENGRAM_REVISION"} --cache-dir "$HF_CACHE/hub" "${inc[@]}" >/dev/null; then
++      [[ -n "$ENGRAM_REVISION" ]] || die "$ENGRAM_ID: download failed"
++      warn "$ENGRAM_ID: could not reach Hugging Face; checking files already here"
++    fi
++    ESNAP="$(engram_cache_dir)/snapshots/$(engram_rev)"
++  fi
+   for f in model.safetensors.index.json config.json "${shards[@]}"; do
+     [[ -s "$ESNAP/$f" ]] || die "$ENGRAM_ID: $ESNAP/$f is missing"
+   done
+-- 
+2.53.0
+

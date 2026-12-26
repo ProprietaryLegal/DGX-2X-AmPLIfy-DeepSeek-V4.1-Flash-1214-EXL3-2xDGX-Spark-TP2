@@ -6,8 +6,8 @@ SETTINGS=$RECIPE/scripts/local.sh
 
 RECIPE_REPO=https://github.com/MiaAI-Lab/DeepSeek-V4.1-Flash-1214-2x-DGX-Sparks
 RECIPE_COMMIT=1035d447827b390a0c5e188dbb744d1b74265940 # v1.6.1
-# the recipe with the 6 patches of patches/recipe and the 63 of patches/engine: one git tree, so one name proves every file
-RECIPE_TREE=de5e16ea6aeaa351d420b3445a5caa2f566bdb5f
+# the recipe with the 8 patches of patches/recipe and the 63 of patches/engine: one git tree, so one name proves every file
+RECIPE_TREE=41d8da57db02197cb63e50ad07652395223b66c6
 # NVIDIA's pytorch:26.07-py3, by content
 BASE_IMAGE_PINNED=nvcr.io/nvidia/pytorch@sha256:2140e699b3beaf7f96a0081fd9c9406bc3832b435cdb60dfa2d261f7d2f34a1c
 
