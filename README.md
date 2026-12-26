@@ -167,6 +167,9 @@ scripts/stop.sh
 
 - **Run on two real Sparks** (driver 580.178.04, the only one we ran): fetch, configure, check, and the smoke test against our running server, which these scripts did not start. **Not run there yet:** the
   download, the image build on a Spark, and start and stop by these scripts.
+- **Run on two other Sparks, 2026-12-26:** `configure.sh --no-prepared`, `download.sh`, `build.sh`, `start.sh`, `smoke.sh` and `stop.sh` in that order, none failing: 203.8 GB in about 35 minutes (about 100 MB/s),
+  the image from source in about 1.5 hours with the second Spark's copy and both ranks' Engram tables, an answer after about 11 minutes on the first start (about 7 after a change of settings), 17 x 23 = 391.
+  The two DeepSeek Engram tables were already in `$HF_CACHE/hub/models--deepseek-ai--DeepSeek-V4.1-Flash-1214/snapshots/1589ebaa.../`; `check.sh` counted them as there and `download.sh` fetched nothing of them.
 - **The build makes the second Spark's weights folder (`WORKER_MODEL_DIR`) an exact copy of the first's**: the recipe copies with `rsync --delete`. `scripts/build.sh`, and `scripts/start.sh` after a changed setting, stop before that if the folder
   holds other files or is the first Spark's own folder over a shared drive; the recipe's `prepare.sh`, started by hand, does not.
 - Nothing asks for a key: port 8888 is open to your network. `API_KEY=1` in `recipe/scripts/local.sh` makes one.
